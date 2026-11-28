@@ -12,6 +12,7 @@
     --panel: rgba(255, 255, 255, .16);
     --panel-line: rgba(255, 255, 255, .28);
     --chrome: 176px;
+    --side: 0px;
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -77,8 +78,8 @@
   .boardwrap {
     grid-area: board; position: relative;
     aspect-ratio: 360 / 560;
-    height: min(calc(100vh - var(--chrome)), calc((100vw - 24px) * 560 / 360));
-    height: min(calc(100dvh - var(--chrome)), calc((100vw - 24px) * 560 / 360));
+    height: min(calc(100vh - var(--chrome)), calc((100vw - 24px - var(--side)) * 560 / 360));
+    height: min(calc(100dvh - var(--chrome)), calc((100vw - 24px - var(--side)) * 560 / 360));
     border-radius: 18px; overflow: hidden;
     box-shadow: 0 10px 30px rgba(8, 20, 60, .35), inset 0 0 0 2px rgba(255, 255, 255, .55);
   }
@@ -111,8 +112,8 @@
   .cycle li canvas { width: 26px; height: 26px; }
   .cycle li span { display: none; }
 
-  @media (min-width: 760px) {
-    :root { --chrome: 76px; }
+  @media (min-width: 760px) and (orientation: landscape) {
+    :root { --chrome: 76px; --side: 412px; }
     .main {
       grid-template-areas: "stats board cycle";
       grid-template-columns: 190px auto 190px;
@@ -134,7 +135,7 @@
     .cycle li span { display: inline; font-size: 14px; font-weight: 700; }
     .cycle li canvas { width: 30px; height: 30px; }
   }
-  @media (min-width: 760px) and (max-height: 620px) {
+  @media (min-width: 760px) and (orientation: landscape) and (max-height: 620px) {
     .cycle ol { gap: 0; }
     .cycle li canvas { width: 20px; height: 20px; }
     .cycle li span { font-size: 12px; }
@@ -420,7 +421,7 @@
   var score = 0, best = parseInt(lsGet(KEY_BEST), 10) || 0, seen = 0;
   var cur = 0, next = 0, hasCur = true, cooldown = 0, aimX = W / 2;
   var over = false, danger = 0, dirty = false, saveClock = 0, time = 0;
-  var contacts = [];
+  var contacts = [], acc = 0;
 
   function randTier() { return Math.floor(Math.random() * (DROP_MAX + 1)); }
   function mk(t, x, y) {
@@ -451,7 +452,7 @@
     var bs = bodies.map(function (b) {
       return [b.t, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.a * 100) / 100];
     });
-    lsSet(KEY_SAVE, JSON.stringify({ v: 1, score: score, seen: seen, cur: cur, next: next, bodies: bs }));
+    lsSet(KEY_SAVE, JSON.stringify({ v: 1, score: score, seen: seen, cur: cur, next: next, pending: !hasCur, bodies: bs }));
   }
   function load() {
     var raw = lsGet(KEY_SAVE); if (!raw) return false;
@@ -465,6 +466,8 @@
       });
       score = Math.max(0, s.score | 0); seen = Math.min(TOP, Math.max(0, s.seen | 0));
       cur = Math.min(DROP_MAX, Math.max(0, s.cur | 0)); next = Math.min(DROP_MAX, Math.max(0, s.next | 0));
+      if (s.pending) { cur = next; next = randTier(); } // saved mid-drop: that piece is already on the board
+      hasCur = true; cooldown = 0;
       return true;
     } catch (e) { return false; }
   }
@@ -627,8 +630,8 @@
       }
       if (hasCur) clampAim();
       var before = score;
-      var steps = Math.max(1, Math.min(4, Math.round(dt / DT)));
-      for (i = 0; i < steps; i++) step(DT);
+      acc = Math.min(acc + dt, DT * 5);
+      while (acc >= DT) { step(DT); acc -= DT; }
       if (score !== before) paintHud();
       // too high?
       var high = false;
