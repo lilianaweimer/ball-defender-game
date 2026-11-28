@@ -26,6 +26,8 @@ async function readGames(cache) {
   let res = null;
   try { res = await fetch(abs('games.json'), { cache: 'no-cache' }); } catch (e) {}
   if (!res || !res.ok) res = await cache.match(abs('games.json'));
+  /* If no copy is saved yet, keep this one, so the list can't go missing when the later fetch of it fails. */
+  else if (!(await cache.match(abs('games.json')))) await cache.put(abs('games.json'), res.clone());
   if (!res) return [];
   try { return (await res.json()).games || []; } catch (e) { return []; }
 }
@@ -65,7 +67,9 @@ self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(sync().then(async result => {
     /* A first install with a broken launcher should fail and retry later; a missing game should not block the rest. */
-    if (result.shellFailed && !(await (await caches.open(CACHE)).match(abs('./')))) throw new Error('launcher not saved');
+    if (!result.shellFailed) return;
+    const cache = await caches.open(CACHE);
+    if (!(await cache.match(abs('./'))) || !(await cache.match(abs('games.json')))) throw new Error('launcher not saved');
   }));
 });
 
