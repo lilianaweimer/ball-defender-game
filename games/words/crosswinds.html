@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Word search. Trace hidden words across a fresh grid every time.">
 <meta name="theme-color" content="#101a3d">
-<link rel="icon" href="icon-contrails.svg" type="image/svg+xml">
-<title>Contrails</title>
+<link rel="icon" href="icon-crosswinds.svg" type="image/svg+xml">
+<title>Crosswinds</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -71,7 +71,7 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
 <div class="app">
   <div class="strip">
     <a class="back" href="../../" aria-label="Back to all games">&#8249;</a>
-    <h1 class="name">Contrails</h1>
+    <h1 class="name">Crosswinds</h1>
     <span class="gauge"><b id="count">0/0</b></span>
     <span class="gauge" id="time" aria-label="Time">0:00</span>
   </div>
@@ -128,7 +128,7 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
     return w.replace(/./g, function (c) { return c === "[" ? "Z" : String.fromCharCode(c.charCodeAt(0) - 1); });
   });
   var COLORS = ["#7ff0c8", "#f2a56b", "#8fb8ff", "#f59ac0", "#f6e27a", "#b79cff", "#7fd8f0"];
-  var KEY = "words-contrails-";
+  var KEY = "words-crosswinds-";
 
   var $ = function (id) { return document.getElementById(id); };
   var board = $("board"), cellsEl = $("cells"), trails = $("trails"), wordsEl = $("words");
