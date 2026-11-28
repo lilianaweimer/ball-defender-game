@@ -257,7 +257,6 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
       interval = Math.max(MIN_MS, START_MS - eaten * STEP_MS);
       pulse.push({ x: nx, y: ny, t: performance.now(), c: COL.beacon });
       beacon = null; beacon = freeCell();
-      if (!beacon) { win(); return; }
       if (eaten % BONUS_EVERY === 0 && !bonus) { const c = freeCell(); if (c) bonus = { x: c.x, y: c.y, left: BONUS_TICKS }; }
       sfx.eat();
     }
@@ -267,6 +266,12 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
       bonus = null; sfx.bonus();
     } else if (bonus && --bonus.left <= 0) bonus = null;
     scoreEl.textContent = score;
+    // No room for a beacon: if a bonus star holds the last open cell, wait for it to be
+    // collected or to expire. The sky is only full when nothing at all is left.
+    if (!beacon) {
+      beacon = freeCell();
+      if (!beacon && !bonus) { win(); return; }
+    }
   }
   function saveBest() {
     if (score > best) { best = score; store.set(BEST_KEY, String(best)); bestEl.textContent = best; return true; }
@@ -409,6 +414,7 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     if (k) { e.preventDefault(); if (state === 'paused') resume(); turn(k[0], k[1]); return; }
     if (e.key === ' ' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
       e.preventDefault();
+      if (e.repeat) return;                         // a held key toggles once
       if (state === 'playing' || state === 'paused') togglePause(); else if (e.key === ' ') start();
     } else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'A') {
       e.preventDefault(); if (state !== 'playing' && state !== 'dying') primary();
