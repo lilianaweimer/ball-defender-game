@@ -3,28 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Sudoku with freshly generated puzzles, pencil marks, mistake highlighting and undo. Works offline.">
-<title>Sudoku</title>
-<meta name="theme-color" content="#14171f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171f'/%3E%3Cpath d='M12 5v22M20 5v22M5 12h22M5 20h22' stroke='%23e9e2d0' stroke-width='1.6'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23f0a94a'/%3E%3C/svg%3E">
+<meta name="description" content="Holding Pattern: sudoku for cruising altitude, with freshly generated puzzles, pencil marks, mistake highlighting and undo. Works offline.">
+<title>Holding Pattern</title>
+<meta name="theme-color" content="#0b1230">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1230'/%3E%3Cpath d='M12 5v22M20 5v22M5 12h22M5 20h22' stroke='%23eef1ff' stroke-width='1.6'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23f2a56b'/%3E%3C/svg%3E">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 :root {
   color-scheme: light;
-  --bg: #efe8d8;
-  --panel: #e4dcc8;
-  --cell: #fbf7ec;
-  --ink: #1c2230;
-  --ink-dim: #6d6a5f;
-  --line: #cbc2ab;
-  --frame: #1c2230;
-  --entry: #1f55c4;
-  --accent: #c9761a;
+  --bg: #dbe8f3;
+  --sky: linear-gradient(180deg, #a9cdee 0%, #d5e6f3 48%, #f6e3c8 100%);
+  --panel: #e9f0f6;
+  --cell: #fdfbf5;
+  --ink: #17223f;
+  --ink-dim: #5a6784;
+  --line: #c3cfdd;
+  --frame: #17223f;
+  --entry: #1d5fd0;
+  --accent: #cf5f17;
   --accent-ink: #fff8ea;
   --sel: #ffd27a;
-  --peer: #efe6cf;
-  --same: #f8e2ad;
+  --peer: #e4edf6;
+  --same: #fbe3b0;
   --bad: #c62f2f;
   --bad-bg: #f9d5cf;
   --board: min(100vw - 24px, 100dvh - 262px, 540px);
@@ -33,20 +34,22 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14171f; --panel: #1e232e; --cell: #1a1e28; --ink: #ebe5d6; --ink-dim: #8f93a0;
-    --line: #333a48; --frame: #7d8496; --entry: #8db6ff; --accent: #f0a94a; --accent-ink: #1b1508;
-    --sel: #6b4f14; --peer: #222837; --same: #40351a; --bad: #ff7a70; --bad-bg: #4a2023;
+    --bg: #0f1738; --sky: linear-gradient(180deg, #080d26 0%, #131c48 55%, #3a2f52 100%);
+    --panel: #19234e; --cell: #121a3c; --ink: #eef1ff; --ink-dim: #96a2d2;
+    --line: #2b3668; --frame: #8f9ad0; --entry: #8fc0ff; --accent: #f2a56b; --accent-ink: #1a1230;
+    --sel: #7d5220; --peer: #1b2654; --same: #4a3a34; --bad: #ff7a70; --bad-bg: #4a2030;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14171f; --panel: #1e232e; --cell: #1a1e28; --ink: #ebe5d6; --ink-dim: #8f93a0;
-  --line: #333a48; --frame: #7d8496; --entry: #8db6ff; --accent: #f0a94a; --accent-ink: #1b1508;
-  --sel: #6b4f14; --peer: #222837; --same: #40351a; --bad: #ff7a70; --bad-bg: #4a2023;
+  --bg: #0f1738; --sky: linear-gradient(180deg, #080d26 0%, #131c48 55%, #3a2f52 100%);
+  --panel: #19234e; --cell: #121a3c; --ink: #eef1ff; --ink-dim: #96a2d2;
+  --line: #2b3668; --frame: #8f9ad0; --entry: #8fc0ff; --accent: #f2a56b; --accent-ink: #1a1230;
+  --sel: #7d5220; --peer: #1b2654; --same: #4a3a34; --bad: #ff7a70; --bad-bg: #4a2030;
 }
 html, body { height: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px;
+  margin: 0; background: var(--bg); background-image: var(--sky); color: var(--ink); font-family: var(--font); font-size: 15px;
   overflow: hidden; overscroll-behavior: none;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
@@ -60,11 +63,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .back { color: var(--ink-dim); text-decoration: none; font-size: 14px; padding: 6px 2px; white-space: nowrap; }
 .back:hover { color: var(--ink); }
 .title { margin-right: auto; min-width: 0; line-height: 1.15; }
-h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; }
+h1 { margin: 0; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-spacing: 0.01em; white-space: nowrap; }
 .sub { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .sub b { color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
 .chip {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px;
   font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .main { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -161,7 +164,7 @@ h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; }
 <div class="app">
   <header class="top">
     <a class="back" href="../../" aria-label="Back to all games">&lsaquo; Games</a>
-    <div class="title"><h1>Sudoku</h1><p class="sub"><b id="levelName"></b><span id="mistakes"></span></p></div>
+    <div class="title"><h1>Holding Pattern</h1><p class="sub"><b id="levelName"></b></p></div>
     <button class="chip" id="pauseBtn" aria-label="Pause"><span id="clock">0:00</span> &#10073;&#10073;</button>
     <button class="chip" id="newBtn">New</button>
   </header>
@@ -169,7 +172,7 @@ h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; }
     <div class="boardwrap">
       <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
       <div class="veil" id="veil" hidden>
-        <h2 id="veilTitle">Paused</h2>
+        <h2 id="veilTitle">Holding</h2>
         <p id="veilText">The board is hidden while the clock is stopped.</p>
         <button class="primary" id="veilBtn">Resume</button>
       </div>
@@ -189,8 +192,12 @@ h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; }
 
 <div class="sheet" id="menu" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-    <h2 id="menuTitle">New puzzle</h2>
-    <p id="menuText">Every puzzle is made fresh on this device and has exactly one solution.</p>
+    <svg viewBox="0 0 200 54" width="100%" height="54" aria-hidden="true" style="color:var(--ink-dim)">
+      <rect x="40" y="9" width="120" height="36" rx="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 6"/>
+      <g transform="translate(118 9) rotate(90)" fill="var(--accent)"><path d="M0-9c1.6 0 2.2 2.6 2.2 5v2.6l8 5v2.2l-8-2.4v4.4l2.6 2v1.8L0 9.6l-4.8 1v-1.8l2.6-2V2.4l-8 2.4V2.6l8-5V-4C-2.2-6.4-1.6-9 0-9z"/></g>
+    </svg>
+    <h2 id="menuTitle">New flight plan</h2>
+    <p id="menuText">Sudoku for cruising altitude. Every puzzle is made fresh on this device and has exactly one solution.</p>
     <div id="levels" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="row">
       <button class="plain" id="checkBtn"></button>
@@ -366,10 +373,10 @@ var SudokuEngine = (function () {
     return { solved: left === 0, tier: tier, grid: g };
   }
   var LEVELS = {
-    easy: { name: 'Easy', blurb: 'Plenty of clues', tier: 1, floor: 40 },
-    medium: { name: 'Medium', blurb: 'Fewer clues, same simple logic', tier: 1, floor: 30 },
-    hard: { name: 'Hard', blurb: 'Needs pairs and pointing', tier: 2, floor: 26 },
-    expert: { name: 'Expert', blurb: 'Triples, hidden pairs, X-wings', tier: 3, floor: 22 }
+    easy: { name: 'Clear skies', blurb: 'Easy. Plenty of clues', tier: 1, floor: 40 },
+    medium: { name: 'Light chop', blurb: 'Medium. Fewer clues', tier: 1, floor: 30 },
+    hard: { name: 'Rough air', blurb: 'Hard. Pairs and pointing', tier: 2, floor: 26 },
+    expert: { name: 'Thunderhead', blurb: 'Expert. Triples, X-wings', tier: 3, floor: 22 }
   };
   function attempt(level) {
     var cfg = LEVELS[level];
@@ -429,7 +436,8 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
   }
 
   function fmt(s) { return (s / 60 | 0) + ':' + ('0' + (s % 60)).slice(-2); }
-  function say(text) { $('msg').textContent = text || ''; }
+  var note = '';
+  function say(text) { note = text || ''; $('msg').textContent = note; }
   function playing() { return game && !game.won && !paused && $('menu').hidden; }
   function save() { if (game) store(SAVE, game); }
 
@@ -474,7 +482,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
       keys[q].lastChild.textContent = left > 0 ? left + ' left' : 'done';
     }
     $('levelName').textContent = E.LEVELS[game.level].name;
-    $('mistakes').textContent = prefs.check ? ' · ' + game.mistakes + (game.mistakes === 1 ? ' mistake' : ' mistakes') : '';
+    $('msg').textContent = note || (prefs.check && !game.won ? game.mistakes + (game.mistakes === 1 ? ' mistake so far' : ' mistakes so far') : '');
     $('clock').textContent = fmt(game.time);
     $('undoBtn').disabled = !game.undo.length || game.won;
     $('notesBtn').setAttribute('aria-pressed', notesMode);
@@ -560,12 +568,12 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
     var old = prefs.best[game.level], record = !old || game.time < old;
     if (record) { prefs.best[game.level] = game.time; store(PREFS, prefs); }
     sel = -1;
-    $('veilTitle').textContent = 'Solved!';
+    $('veilTitle').textContent = 'Cleared to land!';
     $('veilText').textContent = E.LEVELS[game.level].name + ' in ' + fmt(game.time) +
       (record ? ', your best yet' : ', best ' + fmt(old)) + '. ' +
       (prefs.check ? game.mistakes + (game.mistakes === 1 ? ' mistake, ' : ' mistakes, ') : '') +
       game.hints + (game.hints === 1 ? ' hint.' : ' hints.');
-    $('veilBtn').textContent = 'New puzzle';
+    $('veilBtn').textContent = 'New flight plan';
     $('veil').style.background = 'color-mix(in srgb, var(--panel) 90%, transparent)';
     $('veil').hidden = false;
     say('');
@@ -574,7 +582,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
   function setPaused(on) {
     if (!game || game.won) return;
     paused = on;
-    $('veilTitle').textContent = 'Paused';
+    $('veilTitle').textContent = 'Holding';
     $('veilText').textContent = 'The board is hidden while the clock is stopped.';
     $('veilBtn').textContent = 'Resume';
     $('veil').style.background = '';
@@ -591,11 +599,11 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
     $('checkBtn').textContent = 'Check my entries: ' + (prefs.check ? 'on' : 'off');
     $('themeBtn').textContent = 'Theme: ' + prefs.theme;
     $('closeMenu').hidden = !game || game.won;
-    $('menuText').textContent = 'Every puzzle is made fresh on this device and has exactly one solution.';
+    $('menuText').textContent = 'Sudoku for cruising altitude. Every puzzle is made fresh on this device and has exactly one solution.';
     $('menu').hidden = false;
   }
   function start(level) {
-    $('menuText').textContent = 'Building a ' + E.LEVELS[level].name.toLowerCase() + ' puzzle…';
+    $('menuText').textContent = 'Filing a ' + E.LEVELS[level].name.toLowerCase() + ' flight plan…';
     setTimeout(function () {
       var p = E.generate(level, 1500);
       game = {
