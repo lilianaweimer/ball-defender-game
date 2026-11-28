@@ -2,7 +2,7 @@
 
 A pocket arcade that keeps working with no connection. Open the page once while online and every game is saved to your device, so it plays on a plane. It can also be added to a phone's home screen.
 
-Live at https://lilianaweimer.github.io/ball-defender-game/
+Live at https://lilianaweimer.github.io/window-seat/
 
 ## How it fits together
 
