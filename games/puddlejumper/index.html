@@ -187,7 +187,17 @@
     var vw = window.innerWidth, vh = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     scale = Math.min(vh / BASE_H, vw / MIN_W);
+    var oldH = H;
     W = vw / scale; H = vh / scale;
+    if (state !== 'ready' && oldH !== H) {
+      // keep a run in progress fair when the screen rotates or the window changes size
+      var k = (H - DECK) / (oldH - DECK);
+      plane.y *= k;
+      for (var i = 0; i < towers.length; i++) {
+        var t = towers[i], lo = 70 + t.gap / 2, hi = H - DECK - 60 - t.gap / 2;
+        t.gy = Math.max(lo, Math.min(hi, t.gy * k));
+      }
+    }
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     plane.x = Math.min(W * 0.28, 230);
