@@ -97,7 +97,7 @@ button.primary { background: var(--sky-glow); color: var(--sky-deep); border-col
     </div>
   </div>
   <div class="controls">
-    <p class="hint" id="hint">Drag to aim, let go to fire.</p>
+    <p class="hint" id="hint">Click or tap where you want to shoot, or drag to aim first.</p>
     <button id="btn-recall" disabled>Recall</button>
     <button id="btn-sound" aria-pressed="true">Sound on</button>
   </div>
@@ -170,7 +170,7 @@ button.primary { background: var(--sky-glow); color: var(--sky-deep); border-col
     $('g-level').textContent = S.level; $('g-balls').textContent = S.ballCount + S.gained; $('g-best').textContent = Math.max(best, 0);
     $('btn-recall').disabled = S.mode !== 'fly';
     $('hint').textContent = S.mode === 'fly' ? 'Balls taking too long? Recall brings them home.'
-      : S.mode === 'over' ? '' : 'Drag to aim, let go to fire.';
+      : S.mode === 'over' ? '' : 'Click or tap where you want to shoot, or drag to aim first.';
   }
 
   /* ---------- sound ---------- */

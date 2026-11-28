@@ -4,7 +4,7 @@ A small browser game in the "aim a volley of balls at descending numbered blocks
 
 ## How to play
 
-- Drag anywhere on the board to aim, then let go to fire your whole volley.
+- Click or tap where you want the balls to go, or drag to line up the shot and let go to fire your whole volley.
 - Each block shows how many hits it still needs. Every bounce takes one off.
 - Green plus rings add a ball to your volley.
 - After each turn the blocks drop one row and a new row arrives. The level goes up by one.
