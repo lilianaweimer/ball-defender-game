@@ -16,16 +16,16 @@
   --ink: #eef1ff; --ink-dim: #9aa6d6; --mint: #7ff0c8; --glow: #f2a56b; --danger: #ff5d73;
   --font-display: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --t: min(60px, calc((100vh - 372px) / 6), calc((100vw - 60px) / 5));
+  --t: max(30px, min(60px, calc((100vh - 372px) / 6), calc((100vw - 60px) / 5)));
 }
-@supports (height: 100dvh) { :root { --t: min(60px, calc((100dvh - 372px) / 6), calc((100vw - 60px) / 5)); } }
+@supports (height: 100dvh) { :root { --t: max(30px, min(60px, calc((100dvh - 372px) / 6), calc((100vw - 60px) / 5))); } }
 html, body { height: 100%; }
 body {
   margin: 0; background: linear-gradient(180deg, var(--sky-deep) 55%, #1b2a66 100%) fixed var(--sky-deep); color: var(--ink); font: 15px/1.4 var(--font-body);
   overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .app {
-  height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
+  min-height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
 .strip { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
@@ -290,11 +290,16 @@ dialog p { margin: 0 0 10px; color: var(--ink-dim); }
   }
   function open(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
   function close(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
+  // Closing a dialog hands focus back to the button that opened it. Drop it, so the next Enter submits the guess.
+  ["help", "stats"].forEach(function (id) {
+    $(id).addEventListener("close", function () { var el = document.activeElement; if (el && el !== document.body && el.blur) el.blur(); });
+  });
 
   keysEl.addEventListener("click", function (e) { var b = e.target.closest ? e.target.closest(".key") : null; if (b) { press(b.dataset.k); b.blur(); } });
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target && e.target.id === "next" && e.key === "Enter") return; // the button's own click handles it
+    // Enter on a focused link or button (back, Stats, help, Next word) keeps its normal job.
+    if (e.key === "Enter" && e.target && e.target.closest && e.target.closest("a, button")) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === "Enter" || k === "Backspace" || /^[a-z]$/.test(k)) { if (!$("help").open && !$("stats").open) { e.preventDefault(); press(k); } }
   });

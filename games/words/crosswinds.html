@@ -134,7 +134,7 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
   var board = $("board"), cellsEl = $("cells"), trails = $("trails"), wordsEl = $("words");
   var themeSel = $("theme"), levelSel = $("level");
   var grid, size, placed, found, cellEls, startedAt, elapsed, ticking, timer, solved;
-  var drag = null, anchor = null, liveLine = null;
+  var drag = null, anchor = null, liveLine = null, hiddenAt = 0;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(KEY + k); localStorage.setItem(KEY + k, v); } catch (e) { return null; } }
   function rand(n) { return Math.floor(Math.random() * n); }
@@ -221,8 +221,14 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
   function fmt(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   function startClock() {
     if (ticking || solved) return; ticking = true; startedAt = Date.now() - elapsed * 1000;
-    timer = setInterval(function () { if (document.hidden) { startedAt += 1000; return; } elapsed = Math.floor((Date.now() - startedAt) / 1000); $("time").textContent = fmt(elapsed); }, 1000);
+    timer = setInterval(tick, 1000);
   }
+  function tick() { if (!ticking || hiddenAt) return; elapsed = Math.floor((Date.now() - startedAt) / 1000); $("time").textContent = fmt(elapsed); }
+  // Time spent with the page hidden (locked phone, other tab) does not count.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (!hiddenAt) hiddenAt = Date.now(); }
+    else if (hiddenAt) { if (ticking) startedAt += Date.now() - hiddenAt; hiddenAt = 0; tick(); }
+  });
 
   function line(a, b, color, cls) {
     var l = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -261,7 +267,7 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
   }
 
   function finish() {
-    solved = true; ticking = false; clearInterval(timer);
+    tick(); solved = true; ticking = false; clearInterval(timer);
     var k = "best" + levelSel.value, best = +store(k) || 0, text = "Time " + fmt(elapsed) + ". ";
     if (!best || elapsed < best) { store(k, String(elapsed)); text += best ? "New best for this size!" : "First time on this size."; }
     else text += "Best " + fmt(best) + ".";
