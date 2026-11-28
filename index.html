@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Aim a volley of balls to break numbered blocks before they reach the ground.">
 <title>Cloudbreak</title>
+<meta name="theme-color" content="#101a3d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cloudbreak">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cloudbreak">
+<meta property="og:description" content="Aim a volley of balls to break numbered blocks before they reach the ground.">
+<meta property="og:url" content="https://lilianaweimer.github.io/ball-defender-game/">
+<meta property="og:image" content="https://lilianaweimer.github.io/ball-defender-game/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Rubik:wght@400;500&display=swap">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
@@ -97,7 +114,7 @@ button.primary { background: var(--sky-glow); color: var(--sky-deep); border-col
     </div>
   </div>
   <div class="controls">
-    <p class="hint" id="hint">Drag to aim, let go to fire.</p>
+    <p class="hint" id="hint">Click or tap where you want to shoot, or drag to aim first.</p>
     <button id="btn-recall" disabled>Recall</button>
     <button id="btn-sound" aria-pressed="true">Sound on</button>
   </div>
@@ -170,7 +187,7 @@ button.primary { background: var(--sky-glow); color: var(--sky-deep); border-col
     $('g-level').textContent = S.level; $('g-balls').textContent = S.ballCount + S.gained; $('g-best').textContent = Math.max(best, 0);
     $('btn-recall').disabled = S.mode !== 'fly';
     $('hint').textContent = S.mode === 'fly' ? 'Balls taking too long? Recall brings them home.'
-      : S.mode === 'over' ? '' : 'Drag to aim, let go to fire.';
+      : S.mode === 'over' ? '' : 'Click or tap where you want to shoot, or drag to aim first.';
   }
 
   /* ---------- sound ---------- */
