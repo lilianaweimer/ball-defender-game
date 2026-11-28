@@ -220,13 +220,13 @@ function loadMap(mi,resume){
   const run=save.run;
   if(resume&&run&&run.map===mi){
     G.wave=run.wave;G.money=run.money;G.lives=run.lives;
-    run.towers.forEach(t=>{ if(TOWERS[t[2]]&&G.grid[t[0]]&&G.grid[t[0]][t[1]]===0) addTower(t[0],t[1],t[2],t[3]); });
+    run.towers.forEach(t=>{ if(TOWERS[t[2]]&&G.grid[t[0]]&&G.grid[t[0]][t[1]]===0) addTower(t[0],t[1],t[2],t[3]).fresh=!!t[4]; });
   }
   bgDirty=true;
 }
 function snapshot(){
   if(G.over)return;
-  save.run={map:G.mi,wave:G.wave,money:G.money,lives:G.lives,towers:G.towers.map(t=>[t.c,t.r,t.type,t.lvl])};
+  save.run={map:G.mi,wave:G.wave,money:G.money,lives:G.lives,towers:G.towers.map(t=>[t.c,t.r,t.type,t.lvl,t.fresh?1:0])};
   store();
 }
 function addTower(c,r,type,lvl){
@@ -326,7 +326,7 @@ function step(dt){
   }
   if(G.foes.some(e=>e.dead)) G.foes=G.foes.filter(e=>!e.dead);
   for(const f of G.fx) f.t+=dt;
-  if(G.fx.length&&G.fx[0].t>G.fx[0].life) G.fx=G.fx.filter(f=>f.t<=f.life);
+  if(G.fx.some(f=>f.t>f.life)) G.fx=G.fx.filter(f=>f.t<=f.life);
   if(G.lives<=0){ finish(false); return; }
   if(G.active&&!G.queue.length&&!G.foes.length){
     G.active=false; G.money+=25+4*G.wave;
@@ -472,7 +472,7 @@ function draw(){
   const order=G.foes.slice().sort((a,b)=>(portrait?a.x-b.x:a.y-b.y));
   for(const e of order) drawFoe(e);
   for(const f of G.fx){
-    const k=1-f.t/f.life, [x,y]=PX(f.x,f.y);
+    const k=Math.max(0,1-f.t/f.life), [x,y]=PX(f.x,f.y);
     if(f.k==='gust'||f.k==='beam'){ const [x2,y2]=PX(f.x2,f.y2);
       ctx.strokeStyle=f.k==='beam'?`rgba(255,214,110,${k})`:`rgba(210,236,255,${k*.9})`;
       ctx.lineWidth=f.k==='beam'?cs*.14*k+1:Math.max(1.5,cs*.05); ctx.lineCap='round';
