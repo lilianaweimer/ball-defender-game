@@ -72,7 +72,7 @@ body {
 .icon-btn[aria-pressed="false"] { color: var(--ink-dim); }
 
 /* Board and side panel */
-.stage { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
 .board-wrap { position: relative; flex: none; border-radius: 14px; box-shadow: 0 0 0 1px var(--panel-edge), 0 14px 40px rgba(0,0,0,.45); overflow: hidden; }
 #board { display: block; touch-action: none; }
 .side { flex: none; display: flex; flex-direction: column; gap: 8px; align-self: stretch; justify-content: center; }
@@ -83,6 +83,17 @@ body {
 .card h2 { margin: 0 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
 .card canvas { display: block; margin: 0 auto; }
 .card b { font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+/* Short, wide screens (a phone on its side): the panel goes two columns so it fits the height */
+.side.wide { display: grid; grid-template-columns: 1fr 1fr; align-content: center; }
+.side.wide > :first-child { grid-row: span 4; align-self: center; }
+.side.wide .card { padding: 4px 4px 5px; }
+.side.wide .card b { font-size: 15px; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .app { gap: 6px; padding-top: 4px; padding-bottom: 6px; }
+  .app .pad button { height: 42px; flex-direction: row; gap: 6px; }
+  .app .pad button svg { width: 20px; height: 20px; }
+  .app .icon-btn { width: 36px; height: 36px; }
+}
 button.card { color: inherit; font: inherit; cursor: pointer; width: 100%; }
 
 /* Bottom controls */
@@ -108,11 +119,17 @@ button.card { color: inherit; font: inherit; cursor: pointer; width: 100%; }
 /* Overlays */
 .overlay {
   position: absolute; inset: 0; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 16px; text-align: center;
-  background: rgba(15, 20, 48, .86);
+  border-radius: 14px;
+  overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  background: rgba(15, 20, 48, .9);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
+/* Centered when there is room, scrollable from the top when there is not */
+.overlay > :first-child { margin-top: auto; }
+.overlay > :last-child { margin-bottom: auto; }
+.overlay > * { flex: none; }
 .overlay h1 { margin: 0; font-family: var(--font-display); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: clamp(22px, 7vw, 34px); }
 .overlay p { margin: 0; color: var(--ink-dim); max-width: 26em; font-size: 13px; }
 .overlay .big { color: var(--ink); font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; }
@@ -149,40 +166,6 @@ button.card { color: inherit; font: inherit; cursor: pointer; width: 100%; }
   <main class="stage" id="stage">
     <div class="board-wrap" id="boardWrap">
       <canvas id="board" aria-label="Game board"></canvas>
-
-      <div class="overlay" id="menu">
-        <h1>Stratus</h1>
-        <p>Steer the falling cloud tiles into solid layers. A full layer clears. Don't let the stack reach the top.</p>
-        <ul id="howTouch">
-          <li>Drag sideways to move, tap to turn</li>
-          <li>Drag down to sink, flick down to drop</li>
-        </ul>
-        <ul id="howKeys">
-          <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &nbsp; <kbd>&uarr;</kbd> turn &nbsp; <kbd>&darr;</kbd> sink</li>
-          <li><kbd>Space</kbd> drop &nbsp; <kbd>C</kbd> stash &nbsp; <kbd>P</kbd> pause</li>
-        </ul>
-        <div class="level-pick">
-          <button id="lvDown" aria-label="Lower starting level">&minus;</button>
-          <span>Start level <b id="lvPick">1</b></span>
-          <button id="lvUp" aria-label="Raise starting level">+</button>
-        </div>
-        <button class="cta" id="playBtn">Play</button>
-        <p id="menuBest"></p>
-      </div>
-
-      <div class="overlay" id="paused" hidden>
-        <h1>Paused</h1>
-        <button class="cta" id="resumeBtn">Resume</button>
-        <button class="cta ghost" id="restartBtn">Start over</button>
-      </div>
-
-      <div class="overlay" id="over" hidden>
-        <h1>Sky's full</h1>
-        <div class="new-best" id="newBest" hidden>New best</div>
-        <div class="big" id="finalScore">0</div>
-        <p id="finalStats"></p>
-        <button class="cta" id="againBtn">Play again</button>
-      </div>
     </div>
 
     <aside class="side" id="side">
@@ -192,6 +175,40 @@ button.card { color: inherit; font: inherit; cursor: pointer; width: 100%; }
       <div class="card"><h2>Layers</h2><b id="lines">0</b></div>
       <div class="card"><h2>Best</h2><b id="best">0</b></div>
     </aside>
+
+    <div class="overlay" id="menu">
+      <h1>Stratus</h1>
+      <p>Steer the falling cloud tiles into solid layers. A full layer clears. Don't let the stack reach the top.</p>
+      <ul id="howTouch">
+        <li>Drag sideways to move, tap to turn</li>
+        <li>Drag down to sink, flick down to drop</li>
+      </ul>
+      <ul id="howKeys">
+        <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &nbsp; <kbd>&uarr;</kbd> turn &nbsp; <kbd>&darr;</kbd> sink</li>
+        <li><kbd>Space</kbd> drop &nbsp; <kbd>C</kbd> stash &nbsp; <kbd>P</kbd> pause</li>
+      </ul>
+      <div class="level-pick">
+        <button id="lvDown" aria-label="Lower starting level">&minus;</button>
+        <span>Start level <b id="lvPick">1</b></span>
+        <button id="lvUp" aria-label="Raise starting level">+</button>
+      </div>
+      <button class="cta" id="playBtn">Play</button>
+      <p id="menuBest"></p>
+    </div>
+
+    <div class="overlay" id="paused" hidden>
+      <h1>Paused</h1>
+      <button class="cta" id="resumeBtn">Resume</button>
+      <button class="cta ghost" id="restartBtn">Start over</button>
+    </div>
+
+    <div class="overlay" id="over" hidden>
+      <h1>Sky's full</h1>
+      <div class="new-best" id="newBest" hidden>New best</div>
+      <div class="big" id="finalScore">0</div>
+      <p id="finalStats"></p>
+      <button class="cta" id="againBtn">Play again</button>
+    </div>
   </main>
 
   <nav class="pad" id="pad" aria-label="Controls">
@@ -425,6 +442,7 @@ function newGame() {
   clearing = null; toast = null; newBest = false;
   releaseAll();
   state = 'playing';
+  dropFocus();
   showOverlay(null);
   updateHud();
   spawn();
@@ -441,8 +459,10 @@ function gameOver() {
   updateHud();
   setTimeout(() => { if (state === 'over') showOverlay('over'); }, 500);
 }
+/* During play no control keeps focus, so Space and Enter always reach the game */
+function dropFocus() { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
 function pause() { if (state === 'playing') { state = 'paused'; releaseAll(); showOverlay('paused'); } }
-function resume() { if (state === 'paused') { state = 'playing'; showOverlay(null); last = performance.now(); } }
+function resume() { if (state === 'paused') { state = 'playing'; dropFocus(); showOverlay(null); last = performance.now(); } }
 function showOverlay(id) {
   for (const o of ['menu', 'paused', 'over']) $(o).hidden = o !== id;
   if (id === 'menu') $('menuBest').textContent = save.best ? 'Best: ' + save.best.toLocaleString() : '';
@@ -459,9 +479,12 @@ let cell = 24, dpr = 1, sideW = 100, bgCache = null;
 function layout() {
   dpr = Math.min(window.devicePixelRatio || 1, 3);
   const w = stage.clientWidth, h = stage.clientHeight, gap = 10;
-  cell = Math.max(10, Math.min(42, Math.floor(Math.min((w - gap) / (COLS + 4.1), h / ROWS))));
+  const wide = h < 420 && w > h * 1.5;
+  side.classList.toggle('wide', wide);
+  const sideCells = wide ? 8.6 : 4.1;
+  cell = Math.max(10, Math.min(42, Math.floor(Math.min((w - gap) / (COLS + sideCells), h / ROWS))));
   sideW = Math.round(cell * 4.1);
-  side.style.width = sideW + 'px';
+  side.style.width = (wide ? sideW * 2 + 8 : sideW) + 'px';
   boardEl.style.width = COLS * cell + 'px';
   boardEl.style.height = ROWS * cell + 'px';
   boardEl.width = Math.round(COLS * cell * dpr);
@@ -649,6 +672,9 @@ window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) state === 'paused' ? resume() : pause(); return; }
   if (e.code === 'KeyM') { if (!e.repeat) toggleSound(); return; }
+  /* Outside play, Enter and Space on a focused button or link do that control's own job */
+  const onControl = e.target instanceof Element && e.target.closest('button, a, input, select, textarea');
+  if (state !== 'playing' && onControl && (e.code === 'Enter' || e.code === 'Space')) return;
   if (e.code === 'Enter' || e.code === 'Space') {
     if (state === 'menu' || state === 'over') { e.preventDefault(); if (!e.repeat && (state === 'menu' || !$('over').hidden)) newGame(); return; }
     if (state === 'paused') { e.preventDefault(); if (!e.repeat) resume(); return; }
@@ -682,7 +708,7 @@ for (const b of document.querySelectorAll('.pad button')) {
   b.addEventListener('lostpointercapture', up);
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
-$('holdCard').addEventListener('click', () => act('hold'));
+$('holdCard').addEventListener('click', () => { act('hold'); if (state === 'playing') dropFocus(); });
 
 /* ---------- Touch gestures on the board ---------- */
 let gest = null;
@@ -741,7 +767,7 @@ function syncSound() {
   $('soundWaves').style.display = save.sound ? '' : 'none';
 }
 function syncLevelPick() { $('lvPick').textContent = save.startLevel; }
-$('soundBtn').addEventListener('click', toggleSound);
+$('soundBtn').addEventListener('click', () => { toggleSound(); if (state === 'playing') dropFocus(); });
 $('pauseBtn').addEventListener('click', () => state === 'paused' ? resume() : pause());
 $('playBtn').addEventListener('click', newGame);
 $('againBtn').addEventListener('click', newGame);
