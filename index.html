@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Aim a volley of balls to break numbered blocks before they reach the ground.">
+<title>Cloudbreak</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Rubik:wght@400;500&display=swap">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
+body { margin: 0; font-size: 14px; }
+/* Layout: one screen. Slim instrument strip on top, the board fills the middle, one row of controls below. */
+:root {
+  color-scheme: dark;
+  --sky-deep: #101a3d;
+  --sky-mid: #22306b;
+  --sky-glow: #f2a56b;
+  --panel: #18244f;
+  --ink: #eef1ff;
+  --ink-dim: #9aa6d6;
+  --ball: #fff6dc;
+  --pickup: #7ff0c8;
+  --danger: #ff5d73;
+  --font-display: "Chakra Petch", "Trebuchet MS", sans-serif;
+  --font-body: "Rubik", system-ui, sans-serif;
+}
+html, body { height: 100%; }
+body {
+  background: var(--sky-deep);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.app {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 560px; margin: 0 auto;
+}
+.strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.name {
+  font-family: var(--font-display); font-weight: 700; font-size: 20px;
+  letter-spacing: 0.08em; text-transform: uppercase; margin: 0; margin-right: auto;
+}
+.gauges { display: flex; gap: 14px; }
+.gauge { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.gauge span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+.gauge b { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+canvas { display: block; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.controls { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.hint { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-dim); margin: 0; }
+button {
+  font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--sky-mid);
+  border-radius: 8px; padding: 9px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--ink-dim); }
+button:focus-visible { outline: 2px solid var(--sky-glow); outline-offset: 2px; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.primary { background: var(--sky-glow); color: var(--sky-deep); border-color: var(--sky-glow); font-size: 16px; padding: 12px 22px; }
+.over {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: color-mix(in srgb, var(--sky-deep) 82%, transparent); border-radius: 10px; text-align: center; padding: 16px;
+}
+.over h2 { font-family: var(--font-display); font-size: 30px; margin: 0; letter-spacing: 0.05em; text-transform: uppercase; text-wrap: balance; }
+.over p { margin: 0; color: var(--ink-dim); font-size: 15px; }
+.over p b { color: var(--ink); font-family: var(--font-display); font-size: 18px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="strip">
+    <h1 class="name">Cloudbreak</h1>
+    <div class="gauges">
+      <div class="gauge"><span>Level</span><b id="g-level">1</b></div>
+      <div class="gauge"><span>Balls</span><b id="g-balls">1</b></div>
+      <div class="gauge"><span>Best</span><b id="g-best">0</b></div>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="board" aria-label="Game board"></canvas>
+    <div class="over" id="over" hidden>
+      <h2>The blocks landed</h2>
+      <p>You reached level <b id="o-level">1</b> with <b id="o-balls">1</b> balls.</p>
+      <p id="o-best"></p>
+      <button class="primary" id="btn-again">Play again</button>
+    </div>
+  </div>
+  <div class="controls">
+    <p class="hint" id="hint">Drag to aim, let go to fire.</p>
+    <button id="btn-recall" disabled>Recall</button>
+    <button id="btn-sound" aria-pressed="true">Sound on</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 11, ROWS = 10, C = 60, GAP = 3;
+  const TOP = 90, W = COLS * C, FLOOR = TOP + (ROWS + 1) * C, H = FLOOR + 34;
+  const R = 10, PR = 15, SPEED = 820, FIRE_GAP = 0.075, MIN_VY = 0.14;
+
+  const canvas = document.getElementById('board'), ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const COL = { deep: css('--sky-deep'), mid: css('--sky-mid'), glow: css('--sky-glow'), ink: css('--ink'),
+    dim: css('--ink-dim'), ball: css('--ball'), pickup: css('--pickup'), danger: css('--danger') };
+  const FONT = css('--font-display');
+
+  let scale = 1, best = 0, soundOn = true;
+  try { best = +localStorage.getItem('cloudbreak-best') || 0; soundOn = localStorage.getItem('cloudbreak-sound') !== 'off'; } catch (e) {}
+
+  let S; // game state
+  function newGame() {
+    S = { level: 1, ballCount: 1, launchX: W / 2, nextX: null, mode: 'aim', bricks: [], pickups: [], balls: [],
+      toFire: 0, fireT: 0, dir: null, gained: 0, flyT: 0, aim: null, parts: [], shiftT: 0, stars: S ? S.stars : makeStars() };
+    spawnRow();
+    $('over').hidden = true;
+    sync();
+  }
+  function makeStars() { const a = []; for (let i = 0; i < 80; i++) a.push([Math.random() * W, Math.random() * FLOOR * 0.8, Math.random() * 1.2 + 0.4]); return a; }
+
+  function spawnRow() {
+    const n = S.level, cols = [...Array(COLS).keys()].sort(() => Math.random() - 0.5);
+    const count = Math.min(COLS - 1, 3 + Math.floor(Math.random() * 4) + (n > 12 && Math.random() < 0.5 ? 1 : 0));
+    for (let i = 0; i < count; i++) {
+      const hp = (n > 4 && Math.random() < 0.18) ? n * 2 : n;
+      S.bricks.push({ c: cols[i], r: 0, hp, max: hp, flash: 0 });
+    }
+    S.pickups.push({ c: cols[count], r: 0, taken: false });
+  }
+
+  function advance() {
+    S.ballCount += S.gained; S.gained = 0;
+    S.launchX = S.nextX ?? S.launchX; S.nextX = null;
+    S.balls = []; S.level++;
+    for (const b of S.bricks) b.r++;
+    for (const p of S.pickups) p.r++;
+    S.pickups = S.pickups.filter(p => !p.taken && p.r < ROWS);
+    S.shiftT = 1;
+    if (S.bricks.some(b => b.r >= ROWS)) return gameOver();
+    spawnRow();
+    S.mode = 'aim';
+    sync();
+  }
+
+  function gameOver() {
+    S.mode = 'over';
+    const reached = S.level - 1;
+    const isBest = reached > best;
+    if (isBest) { best = reached; try { localStorage.setItem('cloudbreak-best', best); } catch (e) {} }
+    $('o-level').textContent = reached; $('o-balls').textContent = S.ballCount;
+    $('o-best').textContent = isBest ? 'That is a new best.' : 'Your best is level ' + best + '.';
+    $('over').hidden = false;
+    tone(110, 0.5, 'sawtooth', 0.12);
+    sync();
+  }
+
+  function sync() {
+    $('g-level').textContent = S.level; $('g-balls').textContent = S.ballCount + S.gained; $('g-best').textContent = Math.max(best, 0);
+    $('btn-recall').disabled = S.mode !== 'fly';
+    $('hint').textContent = S.mode === 'fly' ? 'Balls taking too long? Recall brings them home.'
+      : S.mode === 'over' ? '' : 'Drag to aim, let go to fire.';
+  }
+
+  /* ---------- sound ---------- */
+  let ac = null, lastTone = 0;
+  function tone(f, d = 0.06, type = 'triangle', vol = 0.06) {
+    if (!soundOn || !ac) return;
+    const now = ac.currentTime; if (d < 0.1 && now - lastTone < 0.025) return; lastTone = now;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+    o.connect(g).connect(ac.destination); o.start(now); o.stop(now + d);
+  }
+  function wakeAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+
+  /* ---------- physics ---------- */
+  const rect = b => [b.c * C + GAP, TOP + b.r * C + GAP, (b.c + 1) * C - GAP, TOP + (b.r + 1) * C - GAP];
+
+  function hitBrick(b) {
+    b.hp--; b.flash = 1;
+    tone(300 + Math.min(900, (b.max - b.hp) * 14));
+    if (b.hp <= 0) {
+      S.bricks.splice(S.bricks.indexOf(b), 1);
+      const [x0, y0, x1, y1] = rect(b), col = brickColor(b);
+      for (let i = 0; i < 9; i++) S.parts.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.7) * 260, t: 1, col });
+      tone(180, 0.12, 'square', 0.05);
+    }
+  }
+
+  // Bounce a moving point with radius off walls and bricks. Returns true if it bounced.
+  function collide(o, onHit) {
+    let hit = false;
+    if (o.x < R) { o.x = R; o.vx = Math.abs(o.vx); hit = true; }
+    if (o.x > W - R) { o.x = W - R; o.vx = -Math.abs(o.vx); hit = true; }
+    if (o.y < R) { o.y = R; o.vy = Math.abs(o.vy); hit = true; }
+    for (let i = S.bricks.length - 1; i >= 0; i--) {
+      const b = S.bricks[i]; if (!b) continue;
+      const [x0, y0, x1, y1] = rect(b);
+      if (o.x < x0 - R || o.x > x1 + R || o.y < y0 - R || o.y > y1 + R) continue;
+      const cx = Math.max(x0, Math.min(o.x, x1)), cy = Math.max(y0, Math.min(o.y, y1));
+      let dx = o.x - cx, dy = o.y - cy, d2 = dx * dx + dy * dy, nx, ny, pen;
+      if (d2 >= R * R) continue;
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; pen = R - d; }
+      else {
+        const l = o.x - x0, r = x1 - o.x, t = o.y - y0, bt = y1 - o.y, m = Math.min(l, r, t, bt);
+        nx = m === l ? -1 : m === r ? 1 : 0; ny = nx ? 0 : (m === t ? -1 : 1); pen = m + R;
+      }
+      o.x += nx * pen; o.y += ny * pen;
+      const dot = o.vx * nx + o.vy * ny;
+      if (dot < 0) { o.vx -= 2 * dot * nx; o.vy -= 2 * dot * ny; }
+      hit = true; if (onHit) onHit(b);
+    }
+    if (hit && Math.abs(o.vy) < MIN_VY) { // never let a ball skate sideways forever
+      o.vy = (o.vy < 0 ? -1 : 1) * MIN_VY; o.vx = (o.vx < 0 ? -1 : 1) * Math.sqrt(1 - MIN_VY * MIN_VY);
+    }
+    return hit;
+  }
+
+  function stepBall(b, dist) {
+    const n = Math.ceil(dist / (R * 0.5)), h = dist / n;
+    for (let i = 0; i < n && !b.landed; i++) {
+      b.x += b.vx * h; b.y += b.vy * h;
+      collide(b, hitBrick);
+      for (const p of S.pickups) {
+        if (p.taken) continue;
+        const px = (p.c + 0.5) * C, py = TOP + (p.r + 0.5) * C;
+        if ((b.x - px) ** 2 + (b.y - py) ** 2 < (R + PR) ** 2) { p.taken = true; S.gained++; tone(880, 0.15, 'sine', 0.08); sync(); }
+      }
+      if (b.y >= FLOOR - R && b.vy > 0) land(b);
+    }
+  }
+  function land(b) { b.landed = true; b.y = FLOOR - R; if (S.nextX == null) S.nextX = Math.max(R, Math.min(W - R, b.x)); }
+
+  function fire(dir) {
+    wakeAudio();
+    S.mode = 'fly'; S.dir = dir; S.toFire = S.ballCount; S.fireT = 0; S.flyT = 0; S.balls = []; S.aim = null;
+    sync();
+  }
+  function recall() {
+    if (S.mode !== 'fly') return;
+    S.toFire = 0; for (const b of S.balls) if (!b.landed) { b.landed = true; b.y = FLOOR - R; }
+    if (S.nextX == null) S.nextX = S.launchX;
+  }
+
+  function update(dt) {
+    for (const b of S.bricks) b.flash = Math.max(0, b.flash - dt * 6);
+    for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.t -= dt * 1.8; }
+    S.parts = S.parts.filter(p => p.t > 0);
+    S.shiftT = Math.max(0, S.shiftT - dt * 5);
+    if (S.mode !== 'fly') return;
+    S.flyT += dt;
+    const mult = S.flyT > 14 ? 3 : S.flyT > 7 ? 2 : 1;
+    S.fireT -= dt * mult;
+    while (S.toFire > 0 && S.fireT <= 0) {
+      S.balls.push({ x: S.launchX, y: FLOOR - R, vx: S.dir.x, vy: S.dir.y, landed: false });
+      S.toFire--; S.fireT += FIRE_GAP; tone(520, 0.03, 'sine', 0.03);
+    }
+    const home = S.nextX ?? S.launchX;
+    let done = S.toFire === 0;
+    for (const b of S.balls) {
+      if (!b.landed) { stepBall(b, SPEED * dt * mult); done = false; }
+      else if (Math.abs(b.x - home) > 2) { b.x += Math.sign(home - b.x) * Math.min(Math.abs(home - b.x), 900 * dt); done = false; }
+    }
+    if (done) advance();
+  }
+
+  /* ---------- aiming ---------- */
+  function aimFrom(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+    let dx = x - S.launchX, dy = Math.min(y - (FLOOR - R), -1);
+    let a = Math.atan2(-dy, dx); a = Math.max(0.14, Math.min(Math.PI - 0.14, a));
+    return { x: Math.cos(a), y: -Math.sin(a) };
+  }
+  canvas.addEventListener('pointerdown', e => { if (S.mode !== 'aim') return; wakeAudio(); canvas.setPointerCapture(e.pointerId); S.aim = aimFrom(e); });
+  canvas.addEventListener('pointermove', e => { if (S.mode === 'aim' && S.aim) S.aim = aimFrom(e); });
+  canvas.addEventListener('pointerup', e => { if (S.mode === 'aim' && S.aim) fire(aimFrom(e)); });
+  canvas.addEventListener('pointercancel', () => { S.aim = null; });
+  $('btn-recall').addEventListener('click', recall);
+  $('btn-again').addEventListener('click', newGame);
+  $('btn-sound').addEventListener('click', () => {
+    soundOn = !soundOn; wakeAudio(); showSound();
+    try { localStorage.setItem('cloudbreak-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  });
+  function showSound() { $('btn-sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('btn-sound').setAttribute('aria-pressed', soundOn); }
+
+  /* ---------- drawing ---------- */
+  function brickColor(b) {
+    const t = Math.min(1, b.hp / Math.max(8, S.level * 1.6));
+    return `hsl(${196 - t * 200}, ${68 + t * 14}%, ${58 - t * 6}%)`; // cool sky blue up to hot sunset
+  }
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function draw(time) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, COL.deep); g.addColorStop(0.75, COL.mid); g.addColorStop(1, '#5a3f78');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COL.ink;
+    for (const [x, y, s] of S.stars) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(time / 900 + x); ctx.fillRect(x, y, s, s); }
+    ctx.globalAlpha = 1;
+
+    // danger line and floor
+    ctx.strokeStyle = COL.danger; ctx.globalAlpha = 0.35; ctx.setLineDash([6, 8]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, TOP + ROWS * C); ctx.lineTo(W, TOP + ROWS * C); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.fillStyle = COL.glow; ctx.fillRect(0, FLOOR, W, 3);
+    ctx.fillStyle = 'rgba(242,165,107,0.12)'; ctx.fillRect(0, FLOOR + 3, W, H - FLOOR);
+
+    const off = -S.shiftT * S.shiftT * C; // slide-down after each turn
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const b of S.bricks) {
+      const [x0, y0, x1, y1] = rect(b), o = off;
+      ctx.fillStyle = brickColor(b); rr(x0, y0 + o, x1 - x0, y1 - y0, 9); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(x0, y0 + o, x1 - x0, (y1 - y0) * 0.45, 9); ctx.fill();
+      if (b.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${b.flash * 0.55})`; rr(x0, y0 + o, x1 - x0, y1 - y0, 9); ctx.fill(); }
+      if (b.r >= ROWS - 1) { ctx.strokeStyle = COL.danger; ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time / 140); rr(x0, y0 + o, x1 - x0, y1 - y0, 9); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = COL.deep; ctx.font = `700 ${b.hp > 99 ? 19 : 23}px ${FONT}`;
+      ctx.fillText(b.hp, (x0 + x1) / 2, (y0 + y1) / 2 + 1 + o);
+    }
+    for (const p of S.pickups) {
+      if (p.taken) continue;
+      const x = (p.c + 0.5) * C, y = TOP + (p.r + 0.5) * C + off, pulse = 1 + 0.08 * Math.sin(time / 260 + p.c);
+      ctx.strokeStyle = COL.pickup; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, PR * pulse, 0, 7); ctx.stroke();
+      ctx.fillStyle = COL.pickup; ctx.fillRect(x - 6, y - 1.5, 12, 3); ctx.fillRect(x - 1.5, y - 6, 3, 12);
+    }
+    for (const p of S.parts) { ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.col; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+    ctx.globalAlpha = 1;
+
+    // aim guide: dots that follow the first two bounces
+    if (S.mode === 'aim' && S.aim) {
+      const o = { x: S.launchX, y: FLOOR - R, vx: S.aim.x, vy: S.aim.y }; let bounces = 0;
+      ctx.fillStyle = COL.ball;
+      for (let i = 1; i < 260 && bounces < 2; i++) {
+        o.x += o.vx * 4; o.y += o.vy * 4;
+        if (collide(o)) bounces++;
+        if (o.y > FLOOR) break;
+        if (i % 5 === 0) { ctx.globalAlpha = bounces ? 0.3 : 0.75; ctx.beginPath(); ctx.arc(o.x, o.y, bounces ? 2.5 : 3.2, 0, 7); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // balls
+    ctx.fillStyle = COL.ball; ctx.shadowColor = COL.glow; ctx.shadowBlur = 10;
+    for (const b of S.balls) { ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 7); ctx.fill(); }
+    const waiting = S.mode === 'fly' ? S.toFire : S.mode === 'aim' ? S.ballCount : 0;
+    if (waiting > 0) { ctx.beginPath(); ctx.arc(S.launchX, FLOOR - R, R, 0, 7); ctx.fill(); }
+    ctx.shadowBlur = 0;
+    if (waiting > 0) {
+      ctx.fillStyle = COL.ink; ctx.font = `700 15px ${FONT}`;
+      ctx.fillText('×' + waiting, Math.max(22, Math.min(W - 22, S.launchX)), FLOOR + 19);
+    }
+    if (S.mode === 'fly' && S.flyT > 7) { ctx.fillStyle = COL.dim; ctx.font = `700 14px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(S.flyT > 14 ? '3× speed' : '2× speed', W - 10, FLOOR + 19); }
+  }
+
+  /* ---------- loop and sizing ---------- */
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    scale = Math.min(w / W, h / H);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+    canvas.width = Math.round(W * scale * dpr); canvas.height = Math.round(H * scale * dpr);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  let last = 0, acc = 0;
+  function frame(t) {
+    acc += Math.min(0.1, (t - last) / 1000 || 0); last = t;
+    while (acc >= 1 / 120) { update(1 / 120); acc -= 1 / 120; }
+    draw(t);
+    requestAnimationFrame(frame);
+  }
+
+  newGame(); showSound(); resize(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
