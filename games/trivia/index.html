@@ -859,12 +859,12 @@ What is the correct term for a word that means the opposite of another?|Antonym|
   function buildDeck() {
     var pool = QUESTIONS.filter(function (q) { return !category || q.cat === category; });
     var fresh = pool.filter(function (q) { return !seenSet[q.id]; });
-    var need = mode === 'hop' ? HOP_LEN : pool.length;
-    if (fresh.length < Math.min(need, HOP_LEN)) {
+    if (fresh.length === 0) {
       // Everything on this route has been asked: start the route over.
       pool.forEach(function (q) { delete seenSet[q.id]; });
       fresh = pool.slice();
     }
+    // Unseen questions always come first; repeats only fill in behind them.
     var stale = pool.filter(function (q) { return seenSet[q.id]; });
     return shuffle(fresh).concat(shuffle(stale));
   }
