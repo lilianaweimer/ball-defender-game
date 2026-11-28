@@ -402,7 +402,7 @@ const GAMES = {
       const t = top(to);
       return !t || (t.up && t.r === cs[0].r + 1);
     },
-    stockAvailable() { return pilesOf('stock')[0].cards.length > 0; },
+    stockAvailable() { return pilesOf('stock')[0].cards.length > 0 && pilesOf('tab').every(t => t.cards.length); },
     stock() {
       const st = pilesOf('stock')[0], tabs = pilesOf('tab');
       if (!st.cards.length) return;
@@ -552,10 +552,11 @@ function layout() {
       const downs = p.cards.filter(c => !c.up).length, ups = Math.max(0, len - downs - 1);
       const avail = H - p.y - ch - gap, need = (downs ? downs * dOff : 0) + ups * uOff;
       if (need > avail && need > 0) {
-        const f = avail / need;
-        dOff = Math.max(3, dOff * Math.max(f, 0.6));
-        uOff = Math.max(ch * 0.14, (avail - downs * dOff) / Math.max(1, ups));
-        uOff = Math.min(uOff, ch * 0.3);
+        // Squeeze face-down cards first, then face-up ones as far as needed so the last card stays on the board.
+        const f = Math.max(0, avail) / need;
+        dOff = Math.max(Math.min(3, dOff * f), dOff * Math.max(f, 0.6));
+        if (downs * dOff > avail * 0.5) dOff = (avail * 0.5) / downs;
+        uOff = ups ? Math.min(ch * 0.3, Math.max(0, avail - downs * dOff) / ups) : uOff;
       }
     }
     let y = p.y;
@@ -645,7 +646,7 @@ function move(from, idx, to) {
   act(() => { to.cards.push(...from.cards.splice(idx)); });
 }
 function undo() {
-  if (busy || S.won || !S.undo.length) return;
+  if (busy || drag || S.won || !S.undo.length) return;
   restore(S.undo.pop());
   layout(); hud(); save();
 }
@@ -689,7 +690,7 @@ function tap(p, idx) {
 }
 
 function hint() {
-  if (busy || S.won) return;
+  if (busy || drag || S.won) return;
   let best = null;
   for (const p of S.piles) {
     if (p.kind === 'found' || p.kind === 'stock') continue;
