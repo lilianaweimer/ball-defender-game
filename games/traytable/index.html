@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1030">
-<title>Layover: chess, checkers and reversi</title>
+<title>Tray Table: chess, checkers and reversi</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{
@@ -117,12 +117,12 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 <div class="wrap">
   <header class="top">
     <a href="../../" id="back">&larr; Games</a>
-    <h1>Layover</h1>
+    <h1>Tray Table</h1>
     <span class="sp"></span>
   </header>
 
   <main id="picker">
-    <p class="lead">Three classic boards for a long connection. Play the computer or pass the phone to your seatmate. Every game saves itself.</p>
+    <p class="lead">Three classic boards that fit on a tray table. Play the computer or pass the phone to your seatmate. Every game saves itself.</p>
     <div class="cards" id="cards"></div>
     <p class="foot">Day pieces are gold, Night pieces are indigo. Works fully offline.</p>
   </main>
@@ -630,7 +630,7 @@ const UI={
 const LEVELS=['Easy','Medium','Hard'];
 
 let id=null,U=null,G=null,S=null,hist=[],cfg=null,pick=[],moves=[],st=null,thinking=false,seq=0,cells=[],draft=null;
-const KEY=g=>'layover.'+g;
+const KEY=g=>'traytable.'+g;
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function fetchSave(g){try{const o=JSON.parse(localStorage.getItem(KEY(g)));if(o&&o.v===1&&Array.isArray(o.hist)&&o.hist.length&&o.cfg)return o;}catch(e){}return null;}
 function save(){store(KEY(id),{v:1,cfg,hist,over:st.over});}
@@ -657,7 +657,7 @@ function route(){
   seq++;thinking=false;
   $('sheet').hidden=$('promo').hidden=$('rules').hidden=true;
   if(UI[g]){openGame(g);$('picker').hidden=true;$('play').hidden=false;}
-  else{id=null;drawPicker();$('picker').hidden=false;$('play').hidden=true;document.title='Layover: chess, checkers and reversi';}
+  else{id=null;drawPicker();$('picker').hidden=false;$('play').hidden=true;document.title='Tray Table: chess, checkers and reversi';}
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -665,7 +665,7 @@ window.addEventListener('hashchange',route);
 /* ----- game lifecycle ----- */
 function openGame(g){
   id=g;U=UI[g];G=U.eng;
-  $('gname').textContent=U.title;document.title=U.title+' · Layover';
+  $('gname').textContent=U.title;document.title=U.title+' · Tray Table';
   const bd=$('board');bd.innerHTML='';bd.className='board'+(U.checker?'':' plain');cells=[];
   for(let i=0;i<64;i++){const b=document.createElement('button');b.type='button';b.dataset.i=i;bd.appendChild(b);cells.push(b);}
   const o=fetchSave(g);
