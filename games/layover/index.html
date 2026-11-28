@@ -226,7 +226,7 @@ var packI = 0, levelI = 0;
 var L = null;          // { n, sol }
 var endColor = null;   // cell -> colour index or -1
 var paths = [];        // per colour: list of cells, starting at an airport
-var moves = 0, hints = 0, lastColor = -1, undoStack = [];
+var moves = 0, hints = 0, undoStack = [];
 var drag = null, won = false, flight = null, pointer = null;
 
 var $ = function (id) { return document.getElementById(id); };
@@ -243,7 +243,7 @@ function startLevel(p, l, restore) {
   endColor = new Array(n * n).fill(-1);
   for (i = 0; i < L.sol.length; i++) { endColor[L.sol[i][0]] = i; endColor[L.sol[i][L.sol[i].length - 1]] = i; }
   paths = L.sol.map(function () { return []; });
-  moves = 0; hints = 0; lastColor = -1; undoStack = []; drag = null; won = false; flight = null;
+  moves = 0; hints = 0; undoStack = []; drag = null; won = false; flight = null;
   if (restore && restore.p === p && restore.l === l && Array.isArray(restore.paths) && restore.paths.length === paths.length && validPaths(restore.paths)) {
     paths = restore.paths; moves = restore.moves | 0; hints = restore.hints | 0;
   }
@@ -410,7 +410,7 @@ function ownerOf(cell) {
   for (var i = 0; i < paths.length; i++) if (paths[i].indexOf(cell) >= 0) return i;
   return -1;
 }
-function snapshot() { return { paths: paths.map(function (p) { return p.slice(); }), moves: moves, lastColor: lastColor, hints: hints }; }
+function snapshot() { return { paths: paths.map(function (p) { return p.slice(); }), moves: moves, hints: hints }; }
 /* other routes are cut where the active one crosses them, and grow back if it retreats */
 function cutOthers(c, base) {
   var mine = {}, i, j;
@@ -466,12 +466,12 @@ function onMove(ev) {
 }
 function onUp(ev) {
   if (!drag || ev.pointerId !== drag.id) return;
-  var before = drag.before, c = drag.c;
+  var before = drag.before;
   drag = null; pointer = null;
   if (JSON.stringify(before.paths) !== JSON.stringify(paths)) {
     undoStack.push(before);
     if (undoStack.length > 200) undoStack.shift();
-    if (lastColor !== c) { moves++; lastColor = c; }
+    moves++;
   }
   afterChange();
 }
@@ -521,17 +521,28 @@ canvas.addEventListener('pointercancel', onUp);
 canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 /* ---------- buttons ---------- */
+/* a button or shortcut used mid-stroke abandons that stroke first */
+function cancelDrag() {
+  if (!drag) return false;
+  paths = drag.before.paths;
+  try { canvas.releasePointerCapture(drag.id); } catch (e) {}
+  drag = null; pointer = null;
+  return true;
+}
 $('undo').onclick = function () {
-  if (!undoStack.length || won) return;
+  if (won) return;
+  if (cancelDrag()) return afterChange();
+  if (!undoStack.length) return;
   var s = undoStack.pop();
-  paths = s.paths; moves = s.moves; lastColor = s.lastColor; hints = s.hints;
+  paths = s.paths; moves = s.moves; hints = s.hints;
   afterChange();
 };
 $('reset').onclick = function () {
   if (won) return startLevel(packI, levelI);
+  cancelDrag();
   if (!paths.some(function (p) { return p.length; })) return;
   undoStack.push(snapshot());
-  paths = paths.map(function () { return []; }); lastColor = -1;
+  paths = paths.map(function () { return []; });
   afterChange();
 };
 function sameRoute(a, b) {
@@ -542,6 +553,7 @@ function sameRoute(a, b) {
 }
 $('hint').onclick = function () {
   if (won) return;
+  cancelDrag();
   var pick = -1, i;
   for (i = 0; i < paths.length && pick < 0; i++) if (!isComplete(i) && !sameRoute(paths[i], L.sol[i])) pick = i;
   for (i = 0; i < paths.length && pick < 0; i++) if (!sameRoute(paths[i], L.sol[i])) pick = i;
@@ -549,7 +561,7 @@ $('hint').onclick = function () {
   undoStack.push(snapshot());
   paths[pick] = L.sol[pick].slice();
   cutOthers(pick, paths.map(function (p) { return p.slice(); }));
-  hints++; lastColor = -1;
+  hints++;
   beep(440, 0.12);
   afterChange();
 };
