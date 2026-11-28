@@ -210,6 +210,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
   function bestKey() { return level + ':' + total + ':' + storms; }
 
   function newGame() {
+    endPress();
+    skipClick = false;
     pickSize();
     isStorm = new Uint8Array(total);
     near = new Uint8Array(total);
@@ -353,12 +355,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
     for (k = 0; k < nb.length && !over; k++) open(nb[k]);
   }
 
-  function act(i, secondary) {
+  // A plain tap scans, or places a beacon while Beacon mode is on.
+  // Long-press, right-click and the F key always place a beacon.
+  function act(i, beacon) {
     if (over) return;
     if (state[i] === 1) { chord(i); return; }
-    var wantFlag = flagMode !== secondary;
-    // Before the first scan there is nothing to mark, so a beacon tap would only confuse.
-    if (wantFlag) toggleFlag(i);
+    if (beacon || flagMode) toggleFlag(i);
     else if (state[i] === 0) open(i);
   }
 
@@ -416,8 +418,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
     if (document.hidden) stopTimer(); else startTimer();
   });
 
-  // ---- pointer input: tap, long-press, right-click ----
+  // ---- input: click scans, long-press and right-click place beacons ----
+  // The plain action runs from the click event, so it also works for the
+  // keyboard and for assistive technology that activates buttons with a click.
   var press = null;
+  var skipClick = false;
 
   function cellIndex(node) {
     while (node && node !== boardEl) {
@@ -428,48 +433,52 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
   }
   function endPress() {
     if (!press) return;
-    clearTimeout(press.timer);
-    cells[press.i].classList.remove('down');
+    var p = press;
     press = null;
+    clearTimeout(p.timer);
+    if (p.el) p.el.classList.remove('down');
   }
 
   boardEl.addEventListener('pointerdown', function (e) {
     var i = cellIndex(e.target);
+    endPress();
+    skipClick = false;
     if (i < 0 || over) return;
     setFocus(i, false);
     if (e.pointerType === 'mouse') {
-      if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { act(i, !flagMode ? true : false); return; }
+      if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { skipClick = true; act(i, true); return; }
       if (e.button === 1) { e.preventDefault(); chord(i); return; }
       if (e.button !== 0) return;
     }
-    endPress();
-    press = { id: e.pointerId, i: i, x: e.clientX, y: e.clientY, done: false, timer: 0 };
-    cells[i].classList.add('down');
+    var p = { id: e.pointerId, i: i, el: cells[i], x: e.clientX, y: e.clientY, timer: 0 };
+    press = p;
+    p.el.classList.add('down');
     if (e.pointerType !== 'mouse') {
-      press.timer = setTimeout(function () {
-        if (!press) return;
-        press.done = true;
-        cells[press.i].classList.remove('down');
+      p.timer = setTimeout(function () {
+        if (press !== p) return;
+        endPress();
+        skipClick = true;
         buzz(25);
-        act(press.i, true);
+        act(p.i, true);
       }, LONG_PRESS_MS);
     }
   });
   boardEl.addEventListener('pointermove', function (e) {
-    if (!press || e.pointerId !== press.id || press.done) return;
+    if (!press || e.pointerId !== press.id) return;
     var dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (dx * dx + dy * dy > 144) endPress();
   });
   window.addEventListener('pointerup', function (e) {
-    if (!press || e.pointerId !== press.id) return;
-    var p = press;
-    endPress();
-    if (p.done) return;
-    var at = document.elementFromPoint(e.clientX, e.clientY);
-    if (cellIndex(at) === p.i) act(p.i, false);
+    if (press && e.pointerId === press.id) endPress();
   });
   window.addEventListener('pointercancel', function (e) {
     if (press && e.pointerId === press.id) endPress();
+  });
+  boardEl.addEventListener('click', function (e) {
+    var i = cellIndex(e.target);
+    if (skipClick) { skipClick = false; return; }
+    if (i < 0) return;
+    act(i, false);
   });
   boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   boardEl.addEventListener('auxclick', function (e) { e.preventDefault(); });
@@ -491,7 +500,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
     else if (k === 'ArrowDown' && r < rows - 1) setFocus(i + cols, true);
     else if (k === 'ArrowLeft' && c > 0) setFocus(i - 1, true);
     else if (k === 'ArrowRight' && c < cols - 1) setFocus(i + 1, true);
-    else if (k === 'Enter' || k === ' ') { if (!over) { if (state[i] === 1) chord(i); else if (state[i] === 0) open(i); } }
     else if (k === 'f' || k === 'F') { if (!over) toggleFlag(i); }
     else return;
     e.preventDefault();
