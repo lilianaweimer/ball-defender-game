@@ -180,6 +180,7 @@ let G = [];                 // G[r][c] = tile
 let mode = 'levels', level = 1, score = 0, levelScore = 0, moves = MOVES;
 let busy = false, over = false, started = false, instant = false;
 let cascade = 0, lastSwap = null;
+let epoch = 0;             // bumped on every new game so an abandoned turn can never resume
 let sel = null, drag = null, cursor = null, hint = null, hintTimer = 0;
 let best = store.get('best', { score: 0, level: 0, relaxed: 0 });
 let muted = store.get('muted', false);
@@ -204,7 +205,7 @@ function tween(o, to, dur, ease) {
     tweens.push({ o, from, to, dur, t: 0, ease: ease || easeOut, res }); kick();
   });
 }
-const sleep = ms => instant ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+const sleep = ms => instant ? Promise.resolve() : new Promise(r => { const e = epoch; setTimeout(() => { if (e === epoch) r(); }, ms); });
 function kick() { dirty = true; if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); } }
 function frame(now) {
   const dt = Math.min(50, now - lastT); lastT = now;
@@ -587,20 +588,24 @@ async function trySwap(a, b) {
   if (busy || over || !started) return false;
   if (!inb(a.r, a.c) || !inb(b.r, b.c) || Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) return false;
   busy = true; sel = null; clearHint();
+  const my = epoch;
   const ta = G[a.r][a.c], tb = G[b.r][b.c];
   sfx.swap();
   await swapAnim(a, b, 150);
+  if (my !== epoch) return false;
   let first = null;
   if (ta.sp === 'n' || tb.sp === 'n' || (ta.sp && tb.sp)) first = comboStep(a, b);
   else {
     lastSwap = [a, b];
-    if (!findRuns().length) { sfx.bad(); await swapAnim(a, b, 150); lastSwap = null; busy = false; armHint(); return false; }
+    if (!findRuns().length) { sfx.bad(); await swapAnim(a, b, 150); if (my !== epoch) return false; lastSwap = null; busy = false; armHint(); return false; }
   }
   if (mode === 'levels') moves--;
   updateHud();
   await settle(first);
+  if (my !== epoch) return false;
   lastSwap = null;
   await afterMove();
+  if (my !== epoch) return false;
   busy = false; armHint(); kick();
   return true;
 }
@@ -618,7 +623,7 @@ async function afterMove() {
   }
   saveBest();
   if (!findMove()) await shuffle();
-  save(); updateHud();
+  save(true); updateHud();
 }
 async function shuffle() {
   banner('No moves left', 'A gust reshuffles the sky', 1200); await sleep(500);
@@ -657,8 +662,8 @@ function saveBest() {
   else if (score > best.relaxed) best.relaxed = score;
   store.set('best', best);
 }
-function save() {
-  if (over || !started) return;
+function save(settled) {
+  if (over || !started || (busy && settled !== true)) return;   // mid-move boards are not resumable; keep the last settled save
   store.set('game', { mode, level, score, levelScore, moves, grid: G.map(row => row.map(t => [t.k, t.sp])) });
 }
 function load(s) {
@@ -672,6 +677,7 @@ function load(s) {
   } catch (e) { return false; }
 }
 function startGame(m) {
+  epoch++; lastSwap = null; cascade = 0;
   mode = m; level = 1; score = 0; levelScore = 0; moves = MOVES; over = false; started = true; busy = false;
   sel = null; hint = null; tweens.length = 0;
   newBoard(); save(); updateHud(); hideMenu(); armHint(); kick();
@@ -771,7 +777,7 @@ function paintSound() { $('soundBtn').textContent = muted ? 'Sound off' : 'Sound
 $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('muted', muted); paintSound(); if (!muted) sfx.swap(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('menu').hidden) showMenu('menu'); else if (started && !over) hideMenu(); } });
 window.addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden && !busy) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
 /* ---------- boot ---------- */
 new ResizeObserver(resize).observe(stage);
