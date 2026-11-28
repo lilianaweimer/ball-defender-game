@@ -372,7 +372,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   function settle() {
     if (!keepGoing && highest() >= GOAL) {
       showVeil('You reached ' + GOAL + '!', 'Nice flying. Keep climbing for a higher score, or start over.',
-        'Keep going', function () { keepGoing = true; hideVeil(); save(); },
+        'Keep going', function () { keepGoing = true; hideVeil(); save(); settle(); },
         'New game', newGame);
     } else if (!hasMoves()) {
       showVeil('No moves left', 'You scored ' + score + '. Take a move back or start a new game.',
