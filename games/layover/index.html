@@ -560,7 +560,7 @@ const Reversi=(()=>{
     if(L.length===1)return L[0];
     let empt=0;for(let i=0;i<64;i++)if(!b[i])empt++;
     const maxD=level===0?1:level===1?4:(empt<=13?empt:9);
-    deadline=now()+[1e6,450,empt<=13?1200:800][level]; nodes=0;
+    deadline=now()+[1e6,450,empt<=13?900:800][level]; nodes=0;
     let best=L[0],cur=null;
     try{
       for(let d=1;d<=maxD;d++){
