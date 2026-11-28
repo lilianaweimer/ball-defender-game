@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Holding Pattern: Klondike, FreeCell and Spider solitaire in one offline page.">
-<title>Holding Pattern Solitaire</title>
+<meta name="description" content="Red Eye: Klondike, FreeCell and Spider solitaire in one offline page.">
+<title>Red Eye Solitaire</title>
 <meta name="theme-color" content="#0d2b30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Holding Pattern">
+<meta name="apple-mobile-web-app-title" content="Red Eye">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d2b30'/%3E%3Crect x='17' y='10' width='30' height='44' rx='5' fill='%23fbf6e9'/%3E%3Crect x='24' y='24' width='16' height='16' rx='8' fill='none' stroke='%23d9622b' stroke-width='3.5'/%3E%3C/svg%3E">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .back-link { color: var(--ink-dim); text-decoration: none; font-size: 13px; padding: 6px 8px 6px 2px; white-space: nowrap; }
 .back-link:hover { color: var(--ink); }
 .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
-.brand h1 svg { width: 22px; height: 14px; flex: none; }
+.brand h1 svg { width: 18px; height: 18px; flex: none; }
 .hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
 .hud b { color: var(--ink); font-weight: 600; }
 .seg { display: flex; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
@@ -199,8 +199,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline
     <div class="brand">
       <a class="back-link" href="../../" aria-label="Back to all games">&#8249; Games</a>
       <h1>
-        <svg viewBox="0 0 44 28" aria-hidden="true"><rect x="2" y="2" width="40" height="24" rx="12" fill="none" stroke="#f3b65c" stroke-width="3"/><circle cx="31" cy="2.5" r="3.5" fill="#fbf6e9"/></svg>
-        <span>Holding Pattern</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f3b65c" d="M20.500 15.200A9 9 0 0 1 8.800 3.500 9 9 0 1 0 20.500 15.200Z"/><circle cx="17.500" cy="6.500" r="1.600" fill="#e2553f"/></svg>
+        <span>Red Eye</span>
       </h1>
     </div>
     <div class="hud" aria-live="off"><span>Time <b id="hudTime">0:00</b></span><span>Moves <b id="hudMoves">0</b></span></div>
@@ -899,7 +899,7 @@ addEventListener('orientationchange', onResize);
 openMode(GAMES[prefs.mode] ? prefs.mode : 'klondike');
 
 // Handle for automated checks.
-window.__holdingPattern = { state: () => S, game: () => G, bestTarget, restore, snap, commit, layout };
+window.__redEye = { state: () => S, game: () => G, bestTarget, restore, snap, commit, layout };
 })();
 </script>
 </body>
