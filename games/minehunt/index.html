@@ -211,7 +211,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
 
   function newGame() {
     endPress();
-    skipClick = false;
+    clearSkip();
     pickSize();
     isStorm = new Uint8Array(total);
     near = new Uint8Array(total);
@@ -422,7 +422,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
   // The plain action runs from the click event, so it also works for the
   // keyboard and for assistive technology that activates buttons with a click.
   var press = null;
-  var skipClick = false;
+  // Pointer id whose own trailing click must be ignored (after a long-press or
+  // ctrl-click placed a beacon), or null. It is tied to that one gesture so a
+  // later keyboard or assistive-technology click is never swallowed.
+  var skipId = null, skipTimer = 0;
+  function clearSkip() { clearTimeout(skipTimer); skipId = null; }
+  function gestureEnded(id) {
+    if (skipId !== id) return;
+    clearTimeout(skipTimer);
+    skipTimer = setTimeout(clearSkip, 80);   // the gesture's click, if any, has fired by then
+  }
 
   function cellIndex(node) {
     while (node && node !== boardEl) {
@@ -442,11 +451,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
   boardEl.addEventListener('pointerdown', function (e) {
     var i = cellIndex(e.target);
     endPress();
-    skipClick = false;
+    clearSkip();
     if (i < 0 || over) return;
     setFocus(i, false);
     if (e.pointerType === 'mouse') {
-      if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { skipClick = true; act(i, true); return; }
+      if (e.button === 2) { act(i, true); return; }                 // no click follows a right-click
+      if (e.button === 0 && e.ctrlKey) { skipId = e.pointerId; act(i, true); return; }
       if (e.button === 1) { e.preventDefault(); chord(i); return; }
       if (e.button !== 0) return;
     }
@@ -457,7 +467,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
       p.timer = setTimeout(function () {
         if (press !== p) return;
         endPress();
-        skipClick = true;
+        skipId = p.id;
         buzz(25);
         act(p.i, true);
       }, LONG_PRESS_MS);
@@ -470,13 +480,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-
   });
   window.addEventListener('pointerup', function (e) {
     if (press && e.pointerId === press.id) endPress();
+    gestureEnded(e.pointerId);
   });
   window.addEventListener('pointercancel', function (e) {
     if (press && e.pointerId === press.id) endPress();
+    if (skipId === e.pointerId) clearSkip();
   });
   boardEl.addEventListener('click', function (e) {
     var i = cellIndex(e.target);
-    if (skipClick) { skipClick = false; return; }
+    // detail is 0 for keyboard and scripted clicks, which never belong to a pointer gesture.
+    if (skipId !== null && e.detail !== 0) { clearSkip(); return; }
     if (i < 0) return;
     act(i, false);
   });
