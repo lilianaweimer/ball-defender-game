@@ -202,7 +202,8 @@ const Chess=(()=>{
   const b64=S=>{const a=new Array(64);for(let i=0;i<64;i++)a[i]=S.b[s88(i)];return a;};
   const ser=S=>({b:enc(b64(S)),t:S.turn,c:S.cas,e:S.ep,h:S.half});
   const de=o=>fromBoard(dec(o.b),o.t,o.c,o.e,o.h);
-  const key=S=>enc(b64(S))+S.turn+'.'+S.cas+'.'+S.ep;
+  // En passant only makes a position different when the capture is actually legal.
+  const key=S=>enc(b64(S))+S.turn+'.'+S.cas+'.'+((S.ep>=0&&legal(S).some(m=>m.fl===1))?S.ep:-1);
 
   function att(S,sq,by){
     const b=S.b; let x,p;
@@ -371,9 +372,10 @@ const Chess=(()=>{
     if(!L.length)return chk?{over:true,winner:-S.turn,why:'Checkmate',check:true}:{over:true,winner:0,why:'Stalemate'};
     if(S.half>=100)return {over:true,winner:0,why:'Fifty moves without progress'};
     if(reps>=3)return {over:true,winner:0,why:'Same position three times'};
-    let n=0,minor=0;
-    for(let i=0;i<64;i++){const a=Math.abs(S.b[s88(i)]);if(a&&a!==6){n++;if(a===2||a===3)minor++;}}
-    if(n===0||(n===1&&minor===1))return {over:true,winner:0,why:'Not enough pieces to checkmate'};
+    let n=0,minor=0,bl=0,bd=0;
+    for(let i=0;i<64;i++){const a=Math.abs(S.b[s88(i)]);if(a&&a!==6){n++;if(a===2||a===3)minor++;if(a===3){if(((i>>3)+i)&1)bd++;else bl++;}}}
+    // Bare kings, one minor piece, or only bishops that all stand on one square colour.
+    if(n===0||(n===1&&minor===1)||(n===bl||n===bd))return {over:true,winner:0,why:'Not enough pieces to checkmate'};
     return {over:false,check:chk};
   }
   const piece=(S,i)=>S.b[s88(i)];
