@@ -260,7 +260,7 @@ var store={
 var best=store.get("best",{}), soundOn=store.get("sound",true);
 var $=function(id){return document.getElementById(id);};
 var floor=$("floor");
-var level=0, pieces=[], history=[], moves=0, won=false, hintTimer=null, ghost=null;
+var level=0, pieces=[], history=[], moves=0, won=false, hintTimer=null, ghost=null, winTimer=null, activeDrag=null;
 
 /* ---------- sound ---------- */
 var ac=null;
@@ -416,6 +416,7 @@ function hud(){
 function tip(t){$("tip").textContent=t;}
 function load(i){
   level=Math.max(0,Math.min(LEVELS.length-1,i)); store.set("level",level);
+  clearTimeout(winTimer); $("winOv").classList.remove("open"); activeDrag=null;
   pieces=parse(LEVELS[level]); history=[]; moves=0; won=false; clearHint();
   build(); hud();
   tip(level===0?"Drag the trucks aside, then taxi the plane out the glowing door.":level===1?"Trucks only roll forwards and backwards. Fewer moves earn more stars.":"");
@@ -454,8 +455,10 @@ function win(){
   requestAnimationFrame(function(){pl.el.style.left="135%"; pl.el.style.opacity="0";});
   sndWin();
   var st=stars(moves,par);
-  setTimeout(function(){
+  clearTimeout(winTimer);
+  winTimer=setTimeout(function(){
     if(!won)return;
+    $("lvOv").classList.remove("open");
     Array.prototype.forEach.call($("stars").children,function(n,k){n.className=k<st?"on":"";});
     var last=level===LEVELS.length-1;
     $("winTitle").textContent=last?"Every bay cleared!":"Cleared for takeoff!";
@@ -484,8 +487,9 @@ function hint(){
 function bindDrag(el,i){
   var d=null;
   el.addEventListener("pointerdown",function(e){
-    if(won||(e.button!==undefined&&e.button>0))return;
+    if(won||activeDrag||(e.button!==undefined&&e.button>0))return;
     var p=pieces[i], r=rangeOf(pieces,positions(),i);
+    activeDrag=el;
     d={id:e.pointerId,x:e.clientX,y:e.clientY,start:p.pos,lo:r[0],hi:r[1],cell:floor.clientWidth/N,cur:p.pos};
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     el.classList.add("drag"); e.preventDefault();
@@ -498,8 +502,9 @@ function bindDrag(el,i){
   });
   var end=function(e){
     if(!d||e.pointerId!==d.id)return;
-    var p=pieces[i], to=Math.round(d.cur), blocked=d.lo===d.hi;
-    d=null; el.classList.remove("drag");
+    if(pieces[i].el!==el){d=null;return;}
+    var p=pieces[i], r=rangeOf(pieces,positions(),i), to=Math.max(r[0],Math.min(r[1],Math.round(d.cur))), blocked=d.lo===d.hi;
+    d=null; el.classList.remove("drag"); if(activeDrag===el)activeDrag=null;
     place(el,p,p.pos);
     if(!commit(i,to)&&blocked)sndBump();
   };
@@ -508,7 +513,7 @@ function bindDrag(el,i){
     var p=pieces[i], dir=0;
     if(p.h){if(e.key==="ArrowLeft")dir=-1;if(e.key==="ArrowRight")dir=1;}
     else{if(e.key==="ArrowUp")dir=-1;if(e.key==="ArrowDown")dir=1;}
-    if(!dir||won)return;
+    if(!dir||won||activeDrag)return;
     e.preventDefault();
     var r=rangeOf(pieces,positions(),i), to=p.pos+dir;
     if(to<r[0]||to>r[1]){sndBump();return;}
