@@ -8,15 +8,16 @@
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
     },
     {
-<<<<<<< HEAD
-      "slug": "headwind",
-      "title": "Headwind",
-      "blurb": "Build weather stations to turn storms back from the runway.",
-=======
       "slug": "pushback",
       "title": "Pushback",
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
->>>>>>> origin/main
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "headwind",
+      "title": "Headwind",
+      "blurb": "Build weather stations to turn storms back from the runway.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
     }
