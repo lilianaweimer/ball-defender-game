@@ -8,6 +8,13 @@
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
     },
     {
+      "slug": "pushback",
+      "title": "Pushback",
+      "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
       "slug": "jetstream",
       "title": "Jetstream",
       "blurb": "Swap balloons, kites and stars to chain matches across the sky.",
