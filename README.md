@@ -26,6 +26,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 ## Games
 
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+- **Headwind** (`games/headwind/`): tower defense. Build weather stations along the flight path to break up storm fronts before they reach the runway. Five maps, four stations with upgrades, and speed controls.
 
 ## Running it locally
 
