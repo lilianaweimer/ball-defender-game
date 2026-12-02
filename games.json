@@ -13,6 +13,13 @@
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "aloft",
+      "title": "Aloft",
+      "blurb": "Launch balloons, match three, clear the sky before the storm drops.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
