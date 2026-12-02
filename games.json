@@ -6,6 +6,13 @@
       "blurb": "Aim a volley of balls at numbered blocks before they land.",
       "icon": "favicon.svg",
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
+    },
+    {
+      "slug": "sunshower",
+      "title": "Sunshower",
+      "blurb": "Drop and merge the weather, from dewdrop to sun.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
