@@ -13,6 +13,13 @@
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "solitaire",
+      "title": "Red Eye",
+      "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
