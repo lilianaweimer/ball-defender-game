@@ -26,6 +26,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 ## Games
 
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+- **Holding Pattern** (`games/sudoku/`): sudoku with puzzles generated on the device, each with one solution, in four difficulties. Tap a square, then a number. Has pencil marks, mistake checking, undo and hints.
 
 ## Running it locally
 
