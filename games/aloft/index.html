@@ -304,7 +304,10 @@ function setAim(p) {
   if (p.y > LY - 4) a = p.x < LX ? MAX_A : MIN_A;
   aim = Math.max(MIN_A, Math.min(MAX_A, a)); guideDirty = true;
 }
-function onSwap(p) { return Math.hypot(p.x - LX, p.y - LY) < 28 || Math.hypot(p.x - NX, p.y - NY) < 26; }
+function onSwap(p) {
+  if (Math.abs(p.x - LX) < 24 && p.y > LY && p.y < LY + 56) return true;   /* ropes and basket */
+  return Math.hypot(p.x - LX, p.y - LY) < 28 || Math.hypot(p.x - NX, p.y - NY) < 26;
+}
 cv.addEventListener('pointerdown', function (e) {
   audio(); if (state !== 'aim') return;
   var p = pos(e);
