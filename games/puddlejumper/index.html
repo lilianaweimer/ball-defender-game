@@ -199,7 +199,13 @@
     }
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
+    var oldX = plane.x;
     plane.x = Math.min(W * 0.28, 230);
+    if (state !== 'ready' && oldX !== plane.x) {
+      // keep every tower the same distance ahead of the plane
+      for (var j = 0; j < towers.length; j++) towers[j].x += plane.x - oldX;
+      for (var q = 0; q < puffs.length; q++) puffs[q].x += plane.x - oldX;
+    }
     if (state === 'ready') plane.y = H * 0.45;
   }
   window.addEventListener('resize', resize);
