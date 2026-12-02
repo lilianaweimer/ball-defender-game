@@ -13,6 +13,13 @@
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "snake",
+      "title": "Contrail",
+      "blurb": "Steer a paper plane and don't cross your own growing contrail.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
