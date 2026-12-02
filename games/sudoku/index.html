@@ -142,6 +142,10 @@ h1 { margin: 0; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-sp
 .level:hover, .plain:hover, .tool:hover:not(:disabled), .key:hover { border-color: var(--ink-dim); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .plain { flex: 1; background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+#menuText { min-height: 2.9em; }
+.busy .level, .busy .plain { opacity: 0.45; pointer-events: none; }
+.busy .loop { animation: circuit 0.7s linear infinite; }
+@keyframes circuit { to { stroke-dashoffset: -18; } }
 .primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; padding: 13px 18px; font-size: 16px; font-weight: 800; }
 @media (min-aspect-ratio: 5/4) and (min-width: 620px) {
   :root { --board: min(100dvh - 76px, 100vw - 330px, 640px); }
@@ -157,7 +161,7 @@ h1 { margin: 0; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-sp
   .key { font-size: 20px; }
   .key small, .msg { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .cell.pop span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cell.pop span, .busy .loop { animation: none; } }
 </style>
 </head>
 <body>
@@ -193,7 +197,7 @@ h1 { margin: 0; font-size: clamp(15px, 4.6vw, 20px); font-weight: 800; letter-sp
 <div class="sheet" id="menu" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <svg viewBox="0 0 200 54" width="100%" height="54" aria-hidden="true" style="color:var(--ink-dim)">
-      <rect x="40" y="9" width="120" height="36" rx="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 6"/>
+      <rect x="40" y="9" width="120" height="36" rx="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 6" class="loop"/>
       <g transform="translate(118 9) rotate(90)" fill="var(--accent)"><path d="M0-9c1.6 0 2.2 2.6 2.2 5v2.6l8 5v2.2l-8-2.4v4.4l2.6 2v1.8L0 9.6l-4.8 1v-1.8l2.6-2V2.4l-8 2.4V2.6l8-5V-4C-2.2-6.4-1.6-9 0-9z"/></g>
     </svg>
     <h2 id="menuTitle">New flight plan</h2>
@@ -405,7 +409,7 @@ var SudokuEngine = (function () {
     } while (best.tier < want && Date.now() < end);
     return best;
   }
-  return { LEVELS: LEVELS, PEERS: PEERS, UNITS: UNITS, generate: generate, logicSolve: logicSolve, search: search };
+  return { LEVELS: LEVELS, PEERS: PEERS, UNITS: UNITS, generate: generate, attempt: attempt, logicSolve: logicSolve, search: search };
 })();
 if (typeof module !== 'undefined') module.exports = SudokuEngine;
 </script>
@@ -599,13 +603,44 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
     $('checkBtn').textContent = 'Check my entries: ' + (prefs.check ? 'on' : 'off');
     $('themeBtn').textContent = 'Theme: ' + prefs.theme;
     $('closeMenu').hidden = !game || game.won;
-    $('menuText').textContent = 'Sudoku for cruising altitude. Every puzzle is made fresh on this device and has exactly one solution.';
+    if (!busy) $('menuText').textContent = 'Sudoku for cruising altitude. Every puzzle is made fresh on this device and has exactly one solution.';
     $('menu').hidden = false;
   }
+  /* Puzzles are built off the main thread so the page never freezes. The worker is made from the engine
+     script on this page, so there is no extra file to fetch. Without workers, one attempt runs per timer tick. */
+  var worker = null, job = 0, busy = false;
+  function makeWorker() {
+    try {
+      var src = $('engine').textContent + '\nonmessage = function (e) { postMessage({ id: e.data.id, p: SudokuEngine.generate(e.data.level, e.data.budget) }); };';
+      return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    } catch (e) { return false; }
+  }
+  function buildPuzzle(level, done) {
+    var id = ++job, finished = false;
+    function finish(p) { if (!finished && id === job) { finished = true; done(p); } }
+    function inSteps() {
+      var end = Date.now() + 2500, best = null;
+      (function step() {
+        if (finished || id !== job) return;
+        var p = E.attempt(level);
+        if (!best || p.tier > best.tier) best = p;
+        if (best.tier >= E.LEVELS[level].tier || Date.now() > end) finish(best); else setTimeout(step, 0);
+      })();
+    }
+    if (worker === null) worker = makeWorker();
+    if (!worker) { setTimeout(inSteps, 30); return; }
+    worker.onmessage = function (e) { if (e.data.id === id) finish(e.data.p); };
+    worker.onerror = function (e) { if (e.preventDefault) e.preventDefault(); worker = false; inSteps(); };
+    worker.postMessage({ id: id, level: level, budget: 3000 });
+  }
   function start(level) {
+    if (busy) return;
+    busy = true;
+    $('menu').classList.add('busy');
     $('menuText').textContent = 'Filing a ' + E.LEVELS[level].name.toLowerCase() + ' flight plan…';
-    setTimeout(function () {
-      var p = E.generate(level, 1500);
+    buildPuzzle(level, function (p) {
+      busy = false;
+      $('menu').classList.remove('busy');
       game = {
         level: level, sol: p.solution, given: p.puzzle.map(function (v) { return v ? 1 : 0; }),
         val: p.puzzle.slice(), notes: new Array(81).fill(0), undo: [], time: 0, mistakes: 0, hints: 0, won: false
@@ -614,7 +649,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
       $('veil').hidden = true; $('menu').hidden = true;
       say('Tap a square, then a number.');
       render(); save();
-    }, 30);
+    });
   }
   function applyTheme() {
     if (prefs.theme === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -637,7 +672,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
   $('pauseBtn').addEventListener('click', function () { setPaused(!paused); });
   $('veilBtn').addEventListener('click', function () { if (game.won) openMenu(); else setPaused(false); });
   $('newBtn').addEventListener('click', openMenu);
-  $('closeMenu').addEventListener('click', function () { $('menu').hidden = true; });
+  $('closeMenu').addEventListener('click', function () { if (!busy) $('menu').hidden = true; });
   $('levels').addEventListener('click', function (e) {
     var l = e.target.closest('.level');
     if (l) start(l.dataset.level);
@@ -652,7 +687,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
     var k = e.key;
     if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.ctrlKey || e.metaKey) return;
-    if (k === 'Escape') { if (!$('menu').hidden && !$('closeMenu').hidden) $('menu').hidden = true; else if (paused) setPaused(false); return; }
+    if (k === 'Escape') { if (!$('menu').hidden && !$('closeMenu').hidden) { if (!busy) $('menu').hidden = true; } else if (paused) setPaused(false); return; }
     if (k.toLowerCase() === 'p' && $('menu').hidden) { setPaused(!paused); return; }
     if (!playing()) return;
     var digit = /^(Digit|Numpad)[1-9]$/.test(e.code) ? +e.code.slice(-1) : (/^[1-9]$/.test(k) ? +k : 0);
@@ -677,6 +712,7 @@ if (typeof module !== 'undefined') module.exports = SudokuEngine;
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
   window.addEventListener('pagehide', save);
 
+  setTimeout(function () { if (worker === null) worker = makeWorker(); }, 400);
   applyTheme();
   var saved = load(SAVE);
   var ok = saved && E.LEVELS[saved.level] && ['sol', 'given', 'val', 'notes'].every(function (f) { return Array.isArray(saved[f]) && saved[f].length === 81; }) && Array.isArray(saved.undo);
