@@ -6,6 +6,13 @@
       "blurb": "Aim a volley of balls at numbered blocks before they land.",
       "icon": "favicon.svg",
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
+    },
+    {
+      "slug": "layover",
+      "title": "Layover",
+      "blurb": "Link matching airports with routes that fill the whole sky.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
