@@ -1,0 +1,5 @@
+/* Chakra Petch and Rubik, Latin subset, served locally so everything works offline.
+   Both are licensed under the SIL Open Font License 1.1. */
+@font-face { font-family: "Chakra Petch"; font-style: normal; font-weight: 500; font-display: swap; src: url(chakra-petch-500.woff2) format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-style: normal; font-weight: 700; font-display: swap; src: url(chakra-petch-700.woff2) format("woff2"); }
+@font-face { font-family: "Rubik"; font-style: normal; font-weight: 300 900; font-display: swap; src: url(rubik.woff2) format("woff2"); }
