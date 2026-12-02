@@ -155,6 +155,8 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
   const COL = { board: C('--board'), line: C('--line'), trail: C('--trail'), plane: C('--plane'),
                 beacon: C('--beacon'), bonus: C('--bonus'), danger: C('--danger') };
 
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
   // ---------- tuning ----------
   const START_MS = 175, MIN_MS = 72, STEP_MS = 3.2;   // speed ramp per beacon
   const BONUS_EVERY = 5, BONUS_TICKS = 34, BONUS_POINTS = 5;
@@ -210,6 +212,33 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     canvas.style.height = rows * cell + 'px';
     canvas.width = Math.round(cols * cell * dpr);
     canvas.height = Math.round(rows * cell * dpr);
+    buildLayers();
+  }
+  // Everything that never changes between frames is painted once here and then stamped
+  // each frame: the dotted sky, and a soft glow per pickup colour (no live blur effects).
+  let skyLayer = null, glowBeacon = null, glowBonus = null;
+  function layer(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [c, g];
+  }
+  function glowLayer(hex) {
+    const size = cell * 2.2, [c, g] = layer(size, size), rgb = hexRgb(hex).join(',');
+    const grad = g.createRadialGradient(size / 2, size / 2, cell * 0.15, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, 'rgba(' + rgb + ',.5)'); grad.addColorStop(0.45, 'rgba(' + rgb + ',.16)'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = grad; g.fillRect(0, 0, size, size);
+    return c;
+  }
+  function buildLayers() {
+    const W = cols * cell, H = rows * cell, [c, g] = layer(W, H);
+    g.fillStyle = COL.board; g.fillRect(0, 0, W, H);
+    g.fillStyle = COL.line;
+    const r = Math.max(1, cell * 0.06);
+    g.beginPath();
+    for (let y = 1; y < rows; y++) for (let x = 1; x < cols; x++) { g.moveTo(x * cell + r, y * cell); g.arc(x * cell, y * cell, r, 0, 6.2832); }
+    g.fill();
+    skyLayer = c; glowBeacon = glowLayer(COL.beacon); glowBonus = glowLayer(COL.bonus);
   }
 
   // ---------- game ----------
@@ -221,6 +250,7 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     score = 0; eaten = 0; interval = START_MS; bonus = null; pulse = [];
     beacon = freeCell();
     scoreEl.textContent = '0';
+    wake();
   }
   function occupied(x, y) { return snake.some(s => s.x === x && s.y === y); }
   function freeCell() {
@@ -278,14 +308,14 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     return false;
   }
   function die(why) {
-    state = 'dying'; deathAt = performance.now(); sfx.die();
+    state = 'dying'; deathAt = performance.now(); sfx.die(); wake();
     if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) {} }
     const record = saveBest();
     setTimeout(() => { if (state === 'dying') gameOver(why, record); }, 700);
   }
   function win() { state = 'dying'; deathAt = -1e9; gameOver('Sky filled!', saveBest()); }
   function gameOver(title, record) {
-    state = 'over';
+    state = 'over'; pulse = []; wake();
     showCard(title, 'Swipe, press an arrow key, or tap the button to fly again.', 'Fly again', score, record);
   }
   function showCard(title, text, btn, bigScore, record) {
@@ -295,53 +325,53 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     overlay.hidden = false;
   }
   function start() {
-    reset(); state = 'playing'; overlay.hidden = true; lastStep = performance.now();
+    reset(); state = 'playing'; overlay.hidden = true; lastStep = performance.now(); wake();
     pauseBtn.textContent = 'Pause';
   }
   function pause() {
     if (state !== 'playing') return;
-    state = 'paused'; pauseBtn.textContent = 'Resume';
+    state = 'paused'; pauseBtn.textContent = 'Resume'; wake();
     showCard('Paused', 'Your flight is holding. Tap resume or press space.', 'Resume');
   }
   function resume() {
     if (state !== 'paused') return;
     state = 'playing'; overlay.hidden = true; lastStep = performance.now(); pauseBtn.textContent = 'Pause';
+    wake();
   }
   function togglePause() { state === 'paused' ? resume() : pause(); }
   function primary() { state === 'paused' ? resume() : start(); }
 
   // ---------- drawing ----------
   const lerp = (a, b, t) => a + (b - a) * t;
-  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   function draw(now) {
     const W = cols * cell, H = rows * cell;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const dying = state === 'dying';
     const shake = dying ? Math.max(0, 1 - (now - deathAt) / 300) * cell * 0.25 : 0;
-    ctx.fillStyle = COL.board; ctx.fillRect(0, 0, W, H);
     ctx.save();
-    if (shake) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-
-    // sky dots at grid intersections
-    ctx.fillStyle = COL.line;
-    const r = Math.max(1, cell * 0.06);
-    for (let y = 1; y < rows; y++) for (let x = 1; x < cols; x++) { ctx.beginPath(); ctx.arc(x * cell, y * cell, r, 0, 6.2832); ctx.fill(); }
+    if (shake) {
+      ctx.fillStyle = COL.board; ctx.fillRect(0, 0, W, H);
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+    ctx.drawImage(skyLayer, 0, 0, W, H);            // board colour and sky dots, painted once per resize
+    const G = cell * 2.2;                           // glow stamp size
 
     const cx = p => (p.x + 0.5) * cell, cy = p => (p.y + 0.5) * cell;
 
     // beacon
     if (beacon) {
       const b = 1 + Math.sin(now / 260) * 0.1, s = cell * 0.3 * b;
+      ctx.drawImage(glowBeacon, cx(beacon) - G / 2, cy(beacon) - G / 2, G, G);
       ctx.save(); ctx.translate(cx(beacon), cy(beacon)); ctx.rotate(Math.PI / 4);
-      ctx.shadowColor = COL.beacon; ctx.shadowBlur = cell * 0.6;
       ctx.fillStyle = COL.beacon; ctx.fillRect(-s, -s, s * 2, s * 2);
       ctx.restore();
     }
     // bonus star with a countdown ring
     if (bonus) {
       const x = cx(bonus), y = cy(bonus);
+      ctx.drawImage(glowBonus, x - G / 2, y - G / 2, G, G);
       ctx.save(); ctx.translate(x, y); ctx.rotate(now / 500);
-      ctx.fillStyle = COL.bonus; ctx.shadowColor = COL.bonus; ctx.shadowBlur = cell * 0.6;
+      ctx.fillStyle = COL.bonus;
       ctx.beginPath();
       for (let i = 0; i < 10; i++) { const rr = cell * (i % 2 ? 0.16 : 0.36), a = i * Math.PI / 5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
       ctx.closePath(); ctx.fill(); ctx.restore();
@@ -351,7 +381,7 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     }
 
     // contrail: a tapering, fading ribbon from the plane back to the tail
-    const t = state === 'playing' ? Math.min(1, (now - lastStep) / interval) : (state === 'ready' ? 1 : 1);
+    const t = state === 'playing' ? Math.min(1, (now - lastStep) / interval) : 1;
     const pts = [];
     const h0 = snake[0], h1 = snake[1];
     const hx = lerp(cx(h1), cx(h0), t), hy = lerp(cy(h1), cy(h0), t);
@@ -373,13 +403,12 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     // plane
     const target = Math.atan2(h0.y - h1.y, h0.x - h1.x);
     let d = target - planeAngle; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832;
-    planeAngle += d * 0.35;
+    planeAngle += state === 'playing' ? d * 0.35 : d;   // ease turns in flight, settle at once when stopped
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(planeAngle);
     const s = cell * 0.56;
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = cell * 0.3;
     ctx.fillStyle = dying ? COL.danger : COL.plane;
     ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s * 0.8, -s * 0.8); ctx.lineTo(-s * 0.35, 0); ctx.lineTo(-s * 0.8, s * 0.8); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s * 0.8, -s * 0.8); ctx.lineTo(-s * 0.35, 0); ctx.closePath(); ctx.fill();
     ctx.restore();
 
@@ -394,13 +423,18 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
     ctx.restore();
   }
 
+  // The loop only runs while something is moving. On the start, pause and game over
+  // screens it draws one settled frame and stops, so an idle game uses no CPU or battery.
+  let rafId = 0;
+  function wake() { if (!rafId) rafId = requestAnimationFrame(frame); }
   function frame(now) {
+    rafId = 0;
     if (state === 'playing') {
       if (now - lastStep > interval * 4) lastStep = now - interval;   // no catch-up bursts
       while (state === 'playing' && now - lastStep >= interval) { lastStep += interval; step(); }
     }
     draw(now);
-    requestAnimationFrame(frame);
+    if (state === 'playing' || state === 'dying') wake();
   }
 
   // ---------- input ----------
@@ -451,12 +485,11 @@ button.primary { background: var(--plane); border-color: var(--plane); color: #2
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   window.addEventListener('blur', pause);
-  window.addEventListener('resize', () => { if (state === 'ready') reset(); else fit(); });
+  window.addEventListener('resize', () => { if (state === 'ready') reset(); else { fit(); wake(); } });
 
   if (!window.matchMedia('(pointer: coarse)').matches) hint.textContent = 'Arrow keys or WASD to steer, space to pause';
 
   reset();
-  requestAnimationFrame(frame);
 
   // Small hook for automated checks.
   window.__contrail = { get state() { return state; }, get score() { return score; }, get snake() { return snake; },
