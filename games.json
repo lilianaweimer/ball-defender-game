@@ -6,6 +6,13 @@
       "blurb": "Aim a volley of balls at numbered blocks before they land.",
       "icon": "favicon.svg",
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
+    },
+    {
+      "slug": "solitaire",
+      "title": "Red Eye",
+      "blurb": "Klondike, FreeCell and Spider solitaire for the overnight flight.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
