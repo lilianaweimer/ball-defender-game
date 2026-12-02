@@ -6,6 +6,20 @@
       "blurb": "Aim a volley of balls at numbered blocks before they land.",
       "icon": "favicon.svg",
       "files": ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]
+    },
+    {
+      "slug": "crosswinds",
+      "title": "Crosswinds",
+      "blurb": "Word search. Trace hidden words across a fresh grid.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
+    },
+    {
+      "slug": "skywriting",
+      "title": "Skywriting",
+      "blurb": "Guess the five-letter word in six tries. Unlimited rounds.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }

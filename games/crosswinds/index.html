@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Word search. Trace hidden words across a fresh grid every time.">
 <meta name="theme-color" content="#101a3d">
-<link rel="icon" href="icon-crosswinds.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Crosswinds</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
@@ -128,7 +128,7 @@ svg.trails line.live { stroke: #eef1ff; opacity: .28; }
     return w.replace(/./g, function (c) { return c === "[" ? "Z" : String.fromCharCode(c.charCodeAt(0) - 1); });
   });
   var COLORS = ["#7ff0c8", "#f2a56b", "#8fb8ff", "#f59ac0", "#f6e27a", "#b79cff", "#7fd8f0"];
-  var KEY = "words-crosswinds-";
+  var KEY = "crosswinds-";
 
   var $ = function (id) { return document.getElementById(id); };
   var board = $("board"), cellsEl = $("cells"), trails = $("trails"), wordsEl = $("words");
