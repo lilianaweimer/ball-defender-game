@@ -405,7 +405,7 @@ function loadLevel(i) {
   if (pannable()) { camX = camClamp(18.5 - visW() / 2); panHold = 1.4; } // show the fort first on narrow screens
   hideOverlays(); updateInfo(); setHint();
 }
-function addScore(n, x, y) { score += n; if (x !== undefined) pops.push({ x, y, text: '+' + n, t: 0 }); updateInfo(); }
+function addScore(n, x, y) { if (result) return; /* the total is final once the result card is up */ score += n; if (x !== undefined) pops.push({ x, y, text: '+' + n, t: 0 }); updateInfo(); }
 
 function dmgMult(target, src) {
   let k = 1;
