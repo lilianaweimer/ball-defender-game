@@ -1,18 +1,32 @@
-# Cloudbreak
+# Window Seat
 
-A small browser game in the "aim a volley of balls at descending numbered blocks" genre, inspired by the kind of game you find on seatback screens.
+A pocket arcade that keeps working with no connection. Open the page once while online and every game is saved to your device, so it plays on a plane. It can also be added to a phone's home screen.
 
-## How to play
+Live at https://lilianaweimer.github.io/window-seat/
 
-- Click or tap where you want the balls to go, or drag to line up the shot and let go to fire your whole volley.
-- Each block shows how many hits it still needs. Every bounce takes one off.
-- Green plus rings add a ball to your volley.
-- After each turn the blocks drop one row and a new row arrives. The level goes up by one.
-- The game ends when a block reaches the ground. Your best level is saved in your browser.
-- Long volleys speed up on their own. **Recall** brings the balls home early.
+## How it fits together
 
-## Running it
+- `index.html` is the launcher. It draws one tile per entry in `games.json`.
+- `games.json` is the single list of games. It drives both the launcher and what gets saved for offline play.
+- `sw.js` is the service worker. It saves the launcher, the shared fonts, and every game in `games.json`, then serves the saved copies first. Each time the launcher is opened online it fetches fresh copies, so updates and new games arrive without any version bump.
+- `games/<slug>/index.html` is one game. Each game is self-contained and makes no network requests.
+- `fonts/` holds Chakra Petch and Rubik (SIL Open Font License) for any page that wants them.
 
-The whole game is one file, `index.html`, with no build step. Open it in a browser, or serve the folder with any static server.
+## Adding a game
 
-To publish with GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
+1. Add a folder `games/<slug>/` with an `index.html`. Include a link back to `../../`, and prefix any `localStorage` keys with the slug.
+2. Add one entry to `games.json`:
+
+   ```json
+   { "slug": "my-game", "title": "My Game", "blurb": "One line about it.", "icon": "icon.svg", "files": ["icon.svg"] }
+   ```
+
+   `icon` is optional (the launcher draws a lettered tile without it). `files` lists anything in the folder besides `index.html` that should be saved for offline play.
+
+## Games
+
+- **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+
+## Running it locally
+
+There is no build step. Serve the folder with any static server, for example `python3 -m http.server`, and open it. Offline saving needs `http://localhost` or HTTPS; it does not work from a `file://` path.
