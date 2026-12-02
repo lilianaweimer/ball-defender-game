@@ -1,14 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#101a3d"/><stop offset="0.75" stop-color="#22306b"/><stop offset="1" stop-color="#5a3f78"/>
+    <linearGradient id="view" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22306b"/><stop offset="0.6" stop-color="#7a4f86"/><stop offset="1" stop-color="#f2a56b"/>
     </linearGradient>
+    <clipPath id="pane"><rect x="19" y="12" width="26" height="40" rx="13"/></clipPath>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#sky)"/>
-  <rect x="9" y="10" width="21" height="21" rx="5" fill="#4fc3e8"/>
-  <rect x="34" y="10" width="21" height="21" rx="5" fill="#f2a56b"/>
-  <circle cx="14" cy="42" r="2.2" fill="#fff6dc" opacity="0.45"/>
-  <circle cx="21" cy="47" r="2.6" fill="#fff6dc" opacity="0.7"/>
-  <circle cx="30" cy="52" r="6" fill="#fff6dc"/>
-  <rect x="0" y="59" width="64" height="2" fill="#f2a56b"/>
+  <rect width="64" height="64" rx="14" fill="#0c1330"/>
+  <rect x="13" y="6" width="38" height="52" rx="19" fill="#2a376f"/>
+  <rect x="19" y="12" width="26" height="40" rx="13" fill="url(#view)"/>
+  <g clip-path="url(#pane)">
+    <circle cx="37" cy="24" r="4.5" fill="#fff6dc"/>
+    <ellipse cx="25" cy="44" rx="11" ry="4.5" fill="#fff6dc" opacity="0.85"/>
+    <ellipse cx="40" cy="48" rx="10" ry="4" fill="#fff6dc" opacity="0.6"/>
+    <rect x="19" y="12" width="26" height="9" fill="#18244f" opacity="0.9"/>
+  </g>
+  <rect x="29" y="19.5" width="6" height="2" rx="1" fill="#9aa6d6"/>
 </svg>
