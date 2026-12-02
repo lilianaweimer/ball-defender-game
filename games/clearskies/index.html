@@ -592,6 +592,7 @@ function sfxLose() { tone(300, 0.3, 'triangle', 0.14, 180); tone(200, 0.4, 'tria
 /* ---------------- view ---------------- */
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
+const FONT = getComputedStyle(document.body).fontFamily;
 let cw = 800, ch = 400, dpr = 1, scale = 32, camX = 0, panning = false, panFrom = 0, panCam = 0, panHold = 0;
 const visW = () => cw / scale;
 const pannable = () => visW() < W - 0.6;
@@ -606,7 +607,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  scale = ch / VIEW_H; camX = camClamp(camX);
+  scale = ch / VIEW_H; camX = camClamp(camX); menuDirty = true;
 }
 function updateCam(dt) {
   let target = camHome();
@@ -634,23 +635,37 @@ function drawCloud(x, y, s, a) {
   ctx.arc(x, y, 0.6 * s, 0, 7); ctx.moveTo(x + 1.45 * s, y - 0.25 * s); ctx.arc(x + 0.7 * s, y - 0.25 * s, 0.75 * s, 0, 7); ctx.moveTo(x + 2.1 * s, y); ctx.arc(x + 1.5 * s, y, 0.6 * s, 0, 7);
   ctx.rect(x, y, 1.5 * s, 0.6 * s); ctx.fill(); ctx.globalAlpha = 1;
 }
-function drawBackdrop() {
+// The backdrop never changes within a level, so it is painted once into an offscreen
+// canvas (wide enough for the parallax scroll) and blitted each frame. Only the clouds drift.
+let bgCv = null, bgKey = '', bgMin = 0;
+function buildBackdrop() {
   const sk = SKIES[LEVELS[level].sky], s = scale * dpr;
+  bgMin = pannable() ? 0 : camHome();
+  const span = pannable() ? W - visW() : 0;
+  if (!bgCv) bgCv = document.createElement('canvas');
+  bgCv.width = Math.ceil(cv.width + span * 0.4 * s) + 2; bgCv.height = cv.height;
+  const c = bgCv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, GY * s); g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]);
+  c.fillStyle = g; c.fillRect(0, 0, bgCv.width, bgCv.height);
+  c.setTransform(s, 0, 0, s, -bgMin * 0.4 * s, 0);
+  c.fillStyle = sk[2]; c.globalAlpha = 0.9; c.beginPath(); c.arc(21, 2.4, 1.1, 0, 7); c.fill();
+  c.globalAlpha = 0.25; c.beginPath(); c.arc(21, 2.4, 1.7, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = 'rgba(40,80,90,0.28)'; c.beginPath(); c.moveTo(-10, GY);
+  for (let x = -10; x <= 44; x += 2) c.lineTo(x, GY - 1.2 - Math.sin(x * 0.7) * 0.5 - Math.sin(x * 0.23) * 0.7);
+  c.lineTo(44, GY); c.fill();
+  // control tower and hangar silhouettes
+  c.fillStyle = 'rgba(30,60,80,0.4)';
+  c.fillRect(9.2, GY - 3.6, 0.5, 3.6); c.fillRect(8.75, GY - 4.3, 1.4, 0.75); c.fillRect(9.4, GY - 4.9, 0.08, 0.6);
+  c.beginPath(); c.moveTo(11.5, GY); c.lineTo(11.5, GY - 1); c.quadraticCurveTo(13.2, GY - 2, 14.9, GY - 1); c.lineTo(14.9, GY); c.fill();
+}
+function drawBackdrop() {
+  const s = scale * dpr, key = LEVELS[level].sky + '|' + cv.width + '|' + cv.height;
+  if (key !== bgKey) { buildBackdrop(); bgKey = key; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const g = ctx.createLinearGradient(0, 0, 0, GY * s); g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(bgCv, -Math.max(0, Math.round((camX - bgMin) * 0.4 * s)), 0);
   // far layer scrolls slower than the field
   ctx.setTransform(s, 0, 0, s, -camX * 0.4 * s, 0);
-  ctx.fillStyle = sk[2]; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(21, 2.4, 1.1, 0, 7); ctx.fill();
-  ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(21, 2.4, 1.7, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   for (const c of CLOUDS) drawCloud(c[0] + ((time * 0.08 * c[2]) % 2), c[1], c[2], 0.75);
-  ctx.fillStyle = 'rgba(40,80,90,0.28)'; ctx.beginPath(); ctx.moveTo(-10, GY);
-  for (let x = -10; x <= 44; x += 2) ctx.lineTo(x, GY - 1.2 - Math.sin(x * 0.7) * 0.5 - Math.sin(x * 0.23) * 0.7);
-  ctx.lineTo(44, GY); ctx.fill();
-  // control tower and hangar silhouettes
-  ctx.fillStyle = 'rgba(30,60,80,0.4)';
-  ctx.fillRect(9.2, GY - 3.6, 0.5, 3.6); ctx.fillRect(8.75, GY - 4.3, 1.4, 0.75); ctx.fillRect(9.4, GY - 4.9, 0.08, 0.6);
-  ctx.beginPath(); ctx.moveTo(11.5, GY); ctx.lineTo(11.5, GY - 1); ctx.quadraticCurveTo(13.2, GY - 2, 14.9, GY - 1); ctx.lineTo(14.9, GY); ctx.fill();
 }
 function drawGround() {
   ctx.fillStyle = '#5aa861'; ctx.fillRect(camX - 2, GY, visW() + 4, 0.3);
@@ -784,7 +799,7 @@ function draw() {
   ctx.globalAlpha = 1;
   // screen-space text
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.textAlign = 'center'; ctx.font = '800 ' + Math.max(13, scale * 0.42) + 'px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'center'; ctx.font = '800 ' + Math.max(13, scale * 0.42) + 'px ' + FONT;
   for (const p of pops) { const a = Math.max(0, 1 - p.t / 1.1); ctx.globalAlpha = a;
     const x = (p.x - camX) * scale, y = (p.y - p.t * 1.2) * scale;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,27,42,0.8)'; ctx.strokeText(p.text, x, y); ctx.fillStyle = '#fff'; ctx.fillText(p.text, x, y); }
@@ -819,7 +834,7 @@ function setHint() {
 function hideOverlays() { $('menu').classList.remove('show'); $('result').classList.remove('show'); }
 function starHtml(n) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '<span class="on">&#9733;</span>' : '&#9733;'; return s; }
 function showMenu() {
-  mode = 'menu'; hideOverlays(); const g = $('grid'); g.innerHTML = ''; const open = unlocked();
+  mode = 'menu'; menuDirty = true; hideOverlays(); const g = $('grid'); g.innerHTML = ''; const open = unlocked();
   LEVELS.forEach((L, i) => {
     const b = document.createElement('button'); b.className = 'lv'; b.type = 'button'; b.disabled = i > open;
     const st = save.stars[i] || 0;
@@ -874,7 +889,7 @@ cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', 
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------------- loop ---------------- */
-let lastT = 0, acc = 0, trailT = 0;
+let lastT = 0, acc = 0, trailT = 0, menuDirty = true;
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
@@ -888,7 +903,7 @@ function frame(t) {
     parts = parts.filter(p => p.life > 0);
     for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1.1);
     if (shake > 0) shake -= dt;
-  } else time += dt;
+  } else { if (!menuDirty) return; menuDirty = false; }
   updateCam(dt); draw();
 }
 addEventListener('resize', resize);
