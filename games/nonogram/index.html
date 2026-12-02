@@ -226,7 +226,7 @@ function thumb(p){
   return s+"</svg>";
 }
 function showMenu(){
-  stopClock();cur=null;
+  dropStroke();stopClock();cur=null;
   $("play").hidden=true;$("menu").hidden=false;
   $("backLink").hidden=false;$("backMenu").hidden=true;
   $("title").innerHTML="Landing <b>Lights</b>";$("clock").textContent="";
@@ -258,6 +258,7 @@ $("reset").addEventListener("click",()=>{
 /* ---------- play ---------- */
 let cur=null,mode=1,timer=0,cellEls=[],rcEls=[],ccEls=[],hl=[-1,-1];
 function openPuzzle(i,fresh){
+  dropStroke();
   const p=PUZZLES[i],n=p.size;
   const cells=new Uint8Array(n*n);let t=0;
   const pr=save.prog[p.id];
@@ -344,6 +345,15 @@ window.addEventListener("pagehide",store);
 
 /* drawing */
 let stroke=null;
+/* Ends a stroke that is still in progress when the board is left or rebuilt (Escape mid-drag, for example),
+   keeping what it drew as one undo step, so a stale stroke can never block later input. */
+function dropStroke(){
+  if(!stroke)return;
+  const s=stroke;stroke=null;
+  try{$("board").releasePointerCapture(s.id)}catch(_){}
+  if(cur&&s.ch.length){cur.undo.push(s.ch);cur.redo.length=0}
+  hl=[-1,-1];
+}
 function cellAt(e,clamp){
   const r=cellEls[0].getBoundingClientRect(),n=cur.n,last=cellEls[n*n-1].getBoundingClientRect();
   const w=(last.right-r.left)/n,h=(last.bottom-r.top)/n;
@@ -396,7 +406,7 @@ board.addEventListener("pointermove",e=>{
   s.lx=x;s.ly=y;setHL(x,y);
 });
 function endStroke(e){
-  if(!stroke||e.pointerId!==stroke.id)return;
+  if(!stroke||e.pointerId!==stroke.id||!cur)return;
   const s=stroke;stroke=null;
   if(e.pointerType!=="mouse")setHL(-1,-1);
   if(s.ch.length){cur.undo.push(s.ch);cur.redo.length=0;updateButtons();if(!checkWin())store()}
@@ -407,8 +417,8 @@ board.addEventListener("pointerleave",e=>{if(!stroke&&e.pointerType==="mouse")se
 
 function setMode(m){mode=m;$("mFill").setAttribute("aria-pressed",m===1);$("mX").setAttribute("aria-pressed",m===2)}
 $("mFill").onclick=()=>setMode(1);$("mX").onclick=()=>setMode(2);
-function undo(){if(!cur||cur.solved||!cur.undo.length)return;const ch=cur.undo.pop();for(let j=ch.length-1;j>=0;j--)setCell(ch[j][0],ch[j][1]);cur.redo.push(ch);updateButtons();say("");store()}
-function redo(){if(!cur||cur.solved||!cur.redo.length)return;const ch=cur.redo.pop();for(const c of ch)setCell(c[0],c[2]);cur.undo.push(ch);updateButtons();say("");if(!checkWin())store()}
+function undo(){if(!cur||cur.solved||stroke||!cur.undo.length)return;const ch=cur.undo.pop();for(let j=ch.length-1;j>=0;j--)setCell(ch[j][0],ch[j][1]);cur.redo.push(ch);updateButtons();say("");store()}
+function redo(){if(!cur||cur.solved||stroke||!cur.redo.length)return;const ch=cur.redo.pop();for(const c of ch)setCell(c[0],c[2]);cur.undo.push(ch);updateButtons();say("");if(!checkWin())store()}
 $("undo").onclick=undo;$("redo").onclick=redo;
 $("check").onclick=()=>{
   let bad=0;cur.cells.forEach((v,k)=>{const wrong=(v===1&&!cur.p.sol[k])||(v===2&&cur.p.sol[k]);cellEls[k].classList.toggle("bad",wrong);if(wrong)bad++});
