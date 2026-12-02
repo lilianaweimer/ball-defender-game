@@ -123,8 +123,7 @@ button.card { color: inherit; font: inherit; cursor: pointer; width: 100%; }
   padding: 16px; text-align: center;
   border-radius: 14px;
   overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
-  background: rgba(15, 20, 48, .9);
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  background: rgba(15, 20, 48, .94);
 }
 /* Centered when there is room, scrollable from the top when there is not */
 .overlay > :first-child { margin-top: auto; }
@@ -457,14 +456,16 @@ function gameOver() {
   $('finalStats').textContent = 'Level ' + level + ' with ' + lines + (lines === 1 ? ' layer' : ' layers') + ' cleared. Best: ' + save.best.toLocaleString();
   $('newBest').hidden = !newBest;
   updateHud();
+  kick();
   setTimeout(() => { if (state === 'over') showOverlay('over'); }, 500);
 }
 /* During play no control keeps focus, so Space and Enter always reach the game */
 function dropFocus() { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
 function pause() { if (state === 'playing') { state = 'paused'; releaseAll(); showOverlay('paused'); } }
-function resume() { if (state === 'paused') { state = 'playing'; dropFocus(); showOverlay(null); last = performance.now(); } }
+function resume() { if (state === 'paused') { state = 'playing'; dropFocus(); showOverlay(null); } }
 function showOverlay(id) {
   for (const o of ['menu', 'paused', 'over']) $(o).hidden = o !== id;
+  kick();
   if (id === 'menu') $('menuBest').textContent = save.best ? 'Best: ' + save.best.toLocaleString() : '';
 }
 function updateHud() {
@@ -497,6 +498,7 @@ function layout() {
   side.style.gap = compact ? '5px' : '8px';
   bgCache = null;
   drawSide();
+  kick();
 }
 function sizeCanvas(c, w, h) {
   c.style.width = w + 'px'; c.style.height = h + 'px';
@@ -655,11 +657,20 @@ function update(dt) {
     if (lockTimer >= LOCK_MS) { sfx.lock(); lockPiece(); }
   } else lockTimer = 0;
 }
+/* The loop only runs while something is moving. Behind a menu, pause or game-over panel
+   the board is drawn once and then left alone, so an idle screen costs nothing. */
+let rafId = 0;
+function kick() {
+  if (rafId) return;
+  last = performance.now();
+  rafId = requestAnimationFrame(frame);
+}
 function frame(now) {
-  const dt = Math.min(100, now - last); last = now;
+  rafId = 0;
+  const dt = Math.min(100, Math.max(0, now - last)); last = now;
   update(dt);
   drawBoard();
-  requestAnimationFrame(frame);
+  if (state === 'playing' || toast || shake > 0) rafId = requestAnimationFrame(frame);
 }
 
 /* ---------- Keyboard ---------- */
@@ -790,11 +801,12 @@ score = 0; lines = 0; level = save.startLevel;
 syncSound(); syncLevelPick(); updateHud();
 showOverlay('menu');
 layout();
-requestAnimationFrame(frame);
+kick();
 
 /* Small hook for automated checks */
 window.__stratus = {
   get state() { return state; }, get score() { return score; }, get lines() { return lines; }, get level() { return level; },
+  get running() { return !!rafId; },
   get grid() { return grid; }, get cur() { return cur; }, get hold() { return holdKind; },
 };
 })();
