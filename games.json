@@ -13,6 +13,13 @@
       "blurb": "Slide the ground crew aside and taxi the plane out of the hangar.",
       "icon": "icon.svg",
       "files": ["icon.svg"]
+    },
+    {
+      "slug": "skytiles",
+      "title": "Skytiles",
+      "blurb": "Match free pairs to clear a stack of sky tiles. Always solvable.",
+      "icon": "icon.svg",
+      "files": ["icon.svg"]
     }
   ]
 }
