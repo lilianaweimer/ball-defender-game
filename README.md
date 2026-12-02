@@ -26,6 +26,7 @@ Live at https://lilianaweimer.github.io/window-seat/
 ## Games
 
 - **Cloudbreak** (`games/cloudbreak/`): aim a volley of balls at descending numbered blocks. Click or tap to shoot, or drag to aim first. Green plus rings add a ball. The game ends when a block reaches the ground.
+- **Jetstream** (`games/jetstream/`): a match-3 swap game with sky pieces. Line up three or more, chain cascades, and build Tailwind, Thunderclap and Aurora specials. Has a 20-move levels mode and a relaxed mode.
 
 ## Running it locally
 
