@@ -189,13 +189,18 @@
     var oldH = H;
     W = vw / scale; H = vh / scale;
     if (state !== 'ready' && oldH !== H) {
-      // keep a run in progress fair when the screen rotates or the window changes size
-      var k = (H - DECK) / (oldH - DECK);
-      plane.y *= k;
+      // Keep a run in progress fair when the screen rotates or the window changes size:
+      // re-centre the towers in the new height, and keep the plane exactly where it was
+      // relative to the tower it is in or heading for.
+      var shift = (H - oldH) / 2, ahead = null, oldGy = 0;
       for (var i = 0; i < towers.length; i++) {
         var t = towers[i], lo = 70 + t.gap / 2, hi = H - DECK - 60 - t.gap / 2;
-        t.gy = Math.max(lo, Math.min(hi, t.gy * k));
+        var was = t.gy;
+        t.gy = Math.max(lo, Math.min(hi, t.gy + shift));
+        if (!ahead && t.x + TOWER_W >= plane.x - PLANE_R) { ahead = t; oldGy = was; }
       }
+      plane.y += ahead ? ahead.gy - oldGy : shift;
+      plane.y = Math.max(PLANE_R + 2, Math.min(H - DECK + 8 - PLANE_R - 1, plane.y));
     }
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
